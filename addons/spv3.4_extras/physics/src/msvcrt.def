@@ -1,0 +1,37 @@
+LIBRARY msvcrt.dll
+EXPORTS
+_aligned_free
+_aligned_malloc
+malloc
+free
+calloc
+realloc
+fclose
+floor
+fmod
+sin
+cos
+sqrt
+atan2
+acos
+fopen
+fprintf
+fread
+fseek
+ftell
+fwrite
+memcmp
+memcpy
+memmove
+memset
+printf
+puts
+qsort
+vfprintf
+_vsnprintf
+strlen
+abort
+  strstr
+  strncpy
+  strcat
+  strcmp

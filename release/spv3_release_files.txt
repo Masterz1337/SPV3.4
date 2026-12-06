@@ -1,0 +1,104 @@
+# SPV3.4 release zip - file list. Read by _claude_spv3_release_zip.bat (SPV3.4 folder).
+# Written by Claude 2026-12-03. Edit freely: one line per file or folder, relative to Dropbox\Halo Dev\SPV3.4.
+#
+#   file.ext                      that file, same name in the zip
+#   file.ext -> other.ext         that file, under another name in the zip
+#   folder\*.ext                  matching files in that folder only
+#   folder\**                     the folder and everything under it
+#   !pattern                      leave out matching files (checked against every line above and below)
+#
+# Every line must find at least one file, or the zip is not made (so a missing file is never shipped by accident).
+# The zip assumes the player has a normal Halo Custom Edition install on the PC (its registry entry); none of the
+# Halo CE installer, CD key or redist files are included.
+
+# ---- the launcher and the game exe (high-performance GPU marker), shown to players as SPV3.4.exe only
+SPV3.4.exe
+doom.bin
+photo.bin
+haloce_gpu.exe -> haloce.exe
+
+# ---- OpenSauce, no installer needed (reads its files from this folder; F7 menu moved to numpad *)
+dinput8_portable.dll -> dinput8.dll
+OpenSauceUI.pak
+shaders\*.enc
+shaders\*.shd
+msvcr120.dll
+msvcp120.dll
+D3DX9_43.DLL
+CrashRpt1401.dll
+CrashSender1401.exe
+crashrpt_lang.ini
+dbghelp.dll
+
+# ---- Halo Custom Edition's own runtime files (loaded by haloce.exe)
+strings.dll
+Keystone.dll
+ksimeui.dll
+Eula.dll
+mgspid.dll
+PidGen.dll
+patchw32.dll
+binkw32.dll
+msvcr71.dll
+ogg.dll
+vorbis.dll
+vorbisenc.dll
+vorbisfile.dll
+xiph_license.txt
+h1ic.dll
+h1sd.dll
+config.txt
+spv33.xml
+content\**
+
+# ---- licences and notices (licenses\THIRD_PARTY_NOTICES.txt lists every component; the other folders in licenses\ are for dev tools)
+licenses\*.txt
+licenses\spv3\**
+licenses\box3d\**
+licenses\mcc_box3d_physics\**
+licenses\crashrpt\**
+licenses\spv3_loader_hxe\**
+
+# ---- documents
+readme.pdf
+credits.pdf
+SPV3.3 Credits.pdf
+changelog.pdf
+
+# ---- movies
+attract.bik
+credits.bik
+credits_xbox.bik
+
+# ---- sound (DSOAL / OpenAL Soft - the same setup as the dev folder)
+dsound.dll
+dsound.ini
+dsoal-aldrv.dll
+alsoft.ini
+
+# ---- add-ons loaded from the controls folder
+controls\Controls.dll
+controls\controls.ini
+controls\chimera.dll
+controls\QTypePro-CondBook.ttf
+controls\spv3.4_extras.dll
+controls\spv3.4_extras.ini
+controls\spv3_physics.dll
+controls\spv3_borderless.dll
+controls\spv3_discord.dll
+controls\spv3_discord.ini
+controls\spv3_sharp_text.dll
+controls\spv3_sharp_text.ini
+controls\spv3_hires\**
+chimera\**
+
+# ---- maps
+maps\*.map
+maps\*.yelo
+
+# ---- never shipped
+!*.cl_bak*
+!*.log
+!*.rar
+!*.zip
+!*.pdb

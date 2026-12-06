@@ -1,0 +1,72 @@
+SPV3.4 - LICENCES AND NOTICES
+=============================
+
+HALO
+----
+Halo: Combat Evolved (c) Microsoft Corporation. SPV3 was created under Microsoft's "Game Content Usage Rules"
+using assets from Halo: Combat Evolved and other Halo games, and it is not endorsed by or affiliated with
+Microsoft.
+Game Content Usage Rules: https://www.xbox.com/en-US/developers/rules
+
+SPV3 is free. It requires a normal installation of Halo Custom Edition and its CD key.
+Halo Custom Edition's own program files included in this release (haloce.exe, strings.dll, keystone.dll and the
+other runtime files) belong to Microsoft. haloce.exe carries one small, documented change (it asks laptop graphics
+drivers for the high-performance GPU); see PATCHES.md in SPV3's source repository.
+
+
+SPV3'S OWN CODE                                                                   MIT licence - spv3\LICENSE.txt
+---------------
+SPV3.4.exe (launcher), controls\spv3.4_extras.dll, controls\spv3_physics.dll, controls\spv3_borderless.dll,
+controls\spv3_discord.dll, controls\spv3_sharp_text.dll, and the patch and build scripts.
+Source code: https://github.com/Masterz1337/SPV3.4
+
+
+THIRD-PARTY SOFTWARE
+--------------------
+OpenSauce for Halo Custom Edition - Kornner Studios                         GNU GPL v3 - GPL-3.0.txt
+  Files: dinput8.dll (modified), OpenSauceUI.pak, shaders\*.shd, shaders\*.enc (modified)
+  Source: https://bitbucket.org/KornnerStudios/opensauce-release  (mirror: https://github.com/yumiris/OpenSauce)
+  SPV3's changes to dinput8.dll and the shader files are listed byte for byte in PATCHES.md and can be rebuilt
+  with the scripts in SPV3's source repository.
+
+CEnshine shader fixes - Sledmine and contributors                           no licence stated; credited here
+  Used in: shaders\*.enc (on top of OpenSauce's shaders)
+  Source: https://github.com/Sledmine/censhine
+
+Chimera (2017 build) - Kavawuvi / SnowyMouse and contributors              GNU GPL v3 - GPL-3.0.txt
+  Files: controls\chimera.dll (unchanged), chimera\
+  Source: https://github.com/SnowyMouse/chimera
+
+DSOAL - Chris Robinson and contributors                                     GNU LGPL v2.1 - LGPL-2.1.txt
+  Files: dsound.dll, dsound.ini (unchanged)
+  Source: https://github.com/kcat/dsoal
+
+OpenAL Soft - Chris Robinson and contributors                               GNU LGPL v2 or later - LGPL-2.0.txt
+  Files: dsoal-aldrv.dll, alsoft.ini (unchanged)       (its built-in HRTF data: Apache 2.0 - Apache-2.0.txt)
+  Source: https://github.com/kcat/openal-soft
+
+Box3D - Erin Catto                                                          MIT - box3d\LICENSE.txt
+  Used in: controls\spv3_physics.dll
+  Source: https://github.com/erincatto/box3d
+
+Halo CE Box3D physics mod - Halo CE Box3D contributors                      MIT - mcc_box3d_physics\LICENSE.txt
+  Used in: controls\spv3_physics.dll
+
+SPV3 Loader / HXE - Emilian "Miris" Roman and contributors               zlib - spv3_loader_hxe\LICENSE.txt
+  Used in: the launcher's pictures (spv3.ico, logo, background, controller drawing), doom.bin, photo.bin
+  Source: https://github.com/HaloSPV3/SPV3.Loader and https://github.com/HaloSPV3/HXE
+
+CrashRpt - The CrashRpt project authors                                     New BSD - crashrpt\LICENSE.txt
+  Files: CrashRpt1401.dll, CrashSender1401.exe, crashrpt_lang.ini (unchanged, part of OpenSauce)
+
+Ogg Vorbis - Xiph.Org Foundation                                            BSD-style - xiph_license.txt (game folder)
+  Files: ogg.dll, vorbis.dll, vorbisenc.dll, vorbisfile.dll (unchanged, part of Halo Custom Edition)
+
+Microsoft runtime files - Microsoft Corporation                             Microsoft redistributable terms
+  Files: msvcr71.dll, msvcr120.dll, msvcp120.dll, D3DX9_43.DLL, dbghelp.dll (unchanged)
+
+Bink - RAD Game Tools                                                       part of Halo Custom Edition
+  Files: binkw32.dll (unchanged)
+
+QType Pro Condensed Book font - [FOUNDRY TO BE CONFIRMED]                   [LICENCE TO BE CONFIRMED]
+  Files: controls\QTypePro-CondBook.ttf

@@ -1,0 +1,15 @@
+*.cl_bak*
+*.log
+*.obj
+*.lib
+*.rar
+*.zip
+/addons/spv3.4_extras/kernel32.def
+/addons/spv3.4_extras/user32.def
+/addons/spv3.4_extras/gdi32.def
+/addons/spv3.4_extras/imports.txt
+/addons/spv3.4_extras/physics/box3d/
+/addons/spv3.4_extras/physics/obj/
+/addons/spv3.4_extras/physics/out/
+*.dll
+*.exe
