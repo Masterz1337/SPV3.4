@@ -17,7 +17,8 @@ Small files go on this repository's **Releases** page; big map files go on **Med
 2. Change the text after `"message":` - keep the quotes around it.
    * To make the news line open a page when clicked, put the address in `"message_link":` (or leave it `""`).
 3. Click **Commit changes...**, then **Commit changes** again.
-4. Open the launcher: the new message is in the NEWS bar.
+4. Open the launcher: the new message is in the NEWS bar. (If GitHub is busy the launcher may show the previous
+   message for up to 5 minutes.)
 
 ---
 

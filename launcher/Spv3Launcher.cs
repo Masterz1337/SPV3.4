@@ -906,7 +906,7 @@ namespace Spv3Launcher
         static readonly Font RowFont = new Font("Segoe UI", 10f);
         static readonly Color Line = Color.FromArgb(0x33, 0x41, 0x4A), Ink = Color.FromArgb(0xE6, 0xEA, 0xEC), Muted = Color.FromArgb(0x9A, 0xA6, 0xAD);
         static readonly Color Accent = Color.FromArgb(0xF2, 0xA3, 0x3A), AccentInk = Color.FromArgb(0x1A, 0x12, 0x06), Good = Color.FromArgb(0x5B, 0xC4, 0x89), Bad = Color.FromArgb(0xE8, 0x7C, 0x6A);
-        const string Version = "0.25.1 test build";
+        const string Version = "0.25.2 test build";
 
         readonly string app = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
         readonly Settings set;
@@ -1792,6 +1792,9 @@ namespace Spv3Launcher
         // News and Updates" is on): a message for the news bar and the SHA-256 of each released program file. Files that
         // differ from the release are listed; the player downloads them from the update page and saves them into the SPV3
         // folder themselves - the launcher never downloads or replaces anything. Nothing is sent but the request itself.
+        // GitHub's file API gives the newest copy straight away; raw.githubusercontent.com (the fallback, e.g. when the API's
+        // 60-an-hour limit is reached) can serve an older copy for up to 5 minutes after news.json is changed.
+        const string NewsApiUrl = "https://api.github.com/repos/Masterz1337/SPV3.4/contents/news.json?ref=main";
         const string NewsUrl = "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/news.json";
         Label newsLabel, updateChip;
         string newsLink = "", updatePage = "https://github.com/Masterz1337/SPV3.4/releases/latest", updateNotes = "", latestLauncher = "";
@@ -1799,6 +1802,7 @@ namespace Spv3Launcher
         List<string> outdated = new List<string>();
         void CheckNews()
         {
+            System.Net.ServicePointManager.SecurityProtocol = (System.Net.SecurityProtocolType)3072;   // TLS 1.2
             System.Threading.Thread t = new System.Threading.Thread(delegate ()
             {
                 string text = null, err = null;
@@ -1809,11 +1813,25 @@ namespace Spv3Launcher
                     {
                         wc.Encoding = Encoding.UTF8;
                         wc.Headers[System.Net.HttpRequestHeader.UserAgent] = "SPV3.4-launcher";
-                        wc.Headers[System.Net.HttpRequestHeader.CacheControl] = "no-cache";
-                        text = wc.DownloadString(NewsUrl + "?t=" + DateTime.UtcNow.Ticks);
+                        wc.Headers[System.Net.HttpRequestHeader.Accept] = "application/vnd.github.raw";
+                        text = wc.DownloadString(NewsApiUrl);
                     }
                 }
-                catch (Exception e) { err = e.GetType().Name + ": " + e.Message + (e.InnerException != null ? " (" + e.InnerException.Message + ")" : ""); }
+                catch (Exception e) { err = "API: " + e.Message; }
+                if (text == null)
+                {
+                    try
+                    {
+                        using (System.Net.WebClient wc = new System.Net.WebClient())
+                        {
+                            wc.Encoding = Encoding.UTF8;
+                            wc.Headers[System.Net.HttpRequestHeader.UserAgent] = "SPV3.4-launcher";
+                            wc.Headers[System.Net.HttpRequestHeader.CacheControl] = "no-cache";
+                            text = wc.DownloadString(NewsUrl);
+                        }
+                    }
+                    catch (Exception e) { err = err + "; raw: " + e.GetType().Name + ": " + e.Message + (e.InnerException != null ? " (" + e.InnerException.Message + ")" : ""); }
+                }
                 for (int i = 0; i < 100 && !IsHandleCreated; i++) System.Threading.Thread.Sleep(100);
                 try
                 {

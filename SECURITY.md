@@ -5,7 +5,7 @@ read, write and start, so you can check it against the source in this repository
 
 ## The launcher (`SPV3.4.exe`, source in `launcher/`)
 
-**Network:** one request, and you can turn it off. When the launcher opens it downloads one small public file, [`news.json`](news.json) from this repository (`https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/news.json`), to show the news line and to tell you when updated SPV3 files are out. That plain download is the only thing it does on the internet: it sends nothing about you or your PC (GitHub sees the same request any browser makes), and it has no telemetry or analytics. Settings > Advanced > "Check for News and Updates" turns it off.
+**Network:** one request, and you can turn it off. When the launcher opens it downloads one small public file, [`news.json`](news.json) from this repository (through GitHub's file API, `https://api.github.com/repos/Masterz1337/SPV3.4/contents/news.json`, or if that is busy the plain copy at `https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/news.json`), to show the news line and to tell you when updated SPV3 files are out. That plain download is the only thing it does on the internet: it sends nothing about you or your PC (GitHub sees the same request any browser makes), and it has no telemetry or analytics. Settings > Advanced > "Check for News and Updates" turns it off.
 
 **Updates are never automatic.** The launcher compares your SPV3 files with the fingerprints (SHA-256) listed in `news.json` and, if some differ, shows which ones. It never downloads, replaces or runs anything: you download the files yourself (from this repository's Releases page, or MediaFire for big maps) and save them into your SPV3 folder.
 
