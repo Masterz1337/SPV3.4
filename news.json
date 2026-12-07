@@ -1,0 +1,9 @@
+{
+  "_about": "Read by the SPV3.4 launcher when it opens (if 'Check for News and Updates' is on). message = the news bar text (message_link = what clicking it opens). files = path + SHA-256 of each released program file: files on a player's PC that differ are shown as an update to download from update_page and save into their SPV3 folder. latest_launcher = newest SPV3.4.exe version.",
+  "message": "Welcome to SPV3.4! Join us on Discord: discord.gg/B3DHXpm",
+  "message_link": "https://discord.gg/B3DHXpm",
+  "latest_launcher": "0.25",
+  "update_page": "https://github.com/Masterz1337/SPV3.4/releases/latest",
+  "update_notes": "",
+  "files": []
+}

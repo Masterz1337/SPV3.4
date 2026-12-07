@@ -15,6 +15,8 @@ check what SPV3 runs on their PC.
 | `addons/sharp_text/` | SPV3 Sharp Text, the earlier version of SPV3.4 Extras. SPV3.4 ships an empty 1 KB `spv3_sharp_text.dll` in its place (it does nothing; it only replaces an old copy so it can't load) |
 | `patches/` | scripts that rebuild the two files changed from other people's programs (`haloce.exe`, OpenSauce's `dinput8.dll`) and check them against the release - see `PATCHES.md` |
 | `release/` | the file list and script that make the release zip, so you can see exactly what ships |
+| `news.json` | the news line and update list the launcher reads (see `UPDATES.md`) |
+| `UPDATES.md` | how the team posts news and updated files |
 | `SECURITY.md` | everything SPV3's programs read, write and start on your PC |
 | `CREDITS.md` | the people and projects SPV3.4 builds on |
 | `licenses/` | licence texts and `THIRD_PARTY_NOTICES.txt`, the list of every component that ships |

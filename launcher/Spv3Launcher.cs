@@ -1,4 +1,4 @@
-// SPV3.4 launcher / configurator - test build 0.18 (Display Mode: Full Screen / Windowed / Borderless). First version Written by Claude, 2026-12-03.
+// SPV3.4 launcher / configurator - test build 0.25 (news and update notices from GitHub; 0.24: borderless at any resolution, community links; 0.23: hover help, display choice, Chimera interpolation levels, custom resolution, live FOV). First version Written by Claude, 2026-12-03.
 // One file, C# 5, builds with the .NET Framework compiler that ships with Windows (see _claude_spv3_launcher_build.bat in L3K).
 // Everything it writes stays inside its own folder (profile\, spv3_launcher.ini, SPV3_test_report.txt),
 // except one optional per-user Windows value for the "high-performance GPU" switch.
@@ -35,9 +35,9 @@ namespace Spv3Launcher
         {
             this.path = path;
             Def("resolution", "Native"); Def("windowed", "0"); Def("display_mode", "Full Screen"); Def("fov_auto", "1"); Def("fov", "70");
-            Def("gpu_high", "1"); Def("console", "0"); Def("devmode", "0"); Def("attract", "1");
+            Def("gpu_high", "1"); Def("check_news", "1"); Def("console", "0"); Def("devmode", "0"); Def("attract", "1");
             Def("cinema_bars", "0"); Def("preset", "High"); Def("pad_layout", "1"); Def("frame_rate", "60 FPS"); Def("eax_audio", "0");
-            Def("interpolation", "1"); Def("anisotropic", "1"); Def("doom_mode", "0"); Def("photo_mode", "0");
+            Def("interpolation", "1"); Def("interp_level", "8"); Def("anisotropic", "1"); Def("display", "1"); Def("res_w", "1920"); Def("res_h", "1080"); Def("doom_mode", "0"); Def("photo_mode", "0");
             Def("gbuffer", "1"); Def("normal_maps", "1"); Def("detail_normal_maps", "1"); Def("specular_maps", "1"); Def("specular_lighting", "1");
             Def("motion_blur", "Low"); Def("mxao", "Low"); Def("dof", "Low");
             Def("bloom", "1"); Def("lens_dirt", "1"); Def("volumetric", "1"); Def("antialiasing", "0"); Def("hud_visor", "1");
@@ -52,6 +52,9 @@ namespace Spv3Launcher
                 // settings from before Display Mode existed: "Run in a window" becomes Windowed
                 if (Array.FindIndex(File.ReadAllLines(path), l => l.StartsWith("display_mode=", StringComparison.OrdinalIgnoreCase)) < 0 && Get("windowed") == "1")
                     v["display_mode"] = "Windowed";
+                // settings from before the interpolation levels (0.23): the old on / off tick becomes level 8 / Off
+                if (Array.FindIndex(File.ReadAllLines(path), l => l.StartsWith("interp_level=", StringComparison.OrdinalIgnoreCase)) < 0)
+                    v["interp_level"] = Get("interpolation") == "0" ? "Off" : "8";
             }
         }
         void Def(string k, string val) { v[k] = val; }
@@ -86,26 +89,77 @@ namespace Spv3Launcher
         }
         [DllImport("user32.dll", CharSet = CharSet.Ansi)]
         static extern bool EnumDisplaySettingsA(string device, int mode, ref DEVMODE dm);
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
+        struct DISPLAY_DEVICE
+        {
+            public int cb;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string DeviceName;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceString;
+            public int StateFlags;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceID;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceKey;
+        }
+        [DllImport("user32.dll", CharSet = CharSet.Ansi)]
+        static extern bool EnumDisplayDevicesA(string device, int index, ref DISPLAY_DEVICE dd, int flags);
 
-        public static Size Native()
+        // A screen the game can run on. Halo's "-adapter N" counts Direct3D's adapters from 1, and Direct3D lists the
+        // primary screen first, then the other screens in Windows' own order - so this list is in that order too.
+        public class Monitor
+        {
+            public string Device, Name; public Rectangle Bounds; public bool Primary; public int Number;
+            public string Label { get { return "Display " + Number + (Primary ? " (main)" : "") + " - " + Bounds.Width + " x " + Bounds.Height; } }
+        }
+        public static List<Monitor> Monitors()
+        {
+            List<Monitor> list = new List<Monitor>();
+            try
+            {
+                for (int i = 0; i < 32; i++)
+                {
+                    DISPLAY_DEVICE dd = new DISPLAY_DEVICE(); dd.cb = Marshal.SizeOf(typeof(DISPLAY_DEVICE));
+                    if (!EnumDisplayDevicesA(null, i, ref dd, 0)) break;
+                    if ((dd.StateFlags & 1) == 0) continue;                       // not part of the desktop
+                    DEVMODE dm = new DEVMODE(); dm.dmSize = (short)Marshal.SizeOf(typeof(DEVMODE));
+                    if (!EnumDisplaySettingsA(dd.DeviceName, -1, ref dm) || dm.dmPelsWidth <= 0) continue;
+                    Monitor m = new Monitor();
+                    m.Device = dd.DeviceName; m.Primary = (dd.StateFlags & 4) != 0;
+                    m.Bounds = new Rectangle(dm.dmPositionX, dm.dmPositionY, dm.dmPelsWidth, dm.dmPelsHeight);
+                    DISPLAY_DEVICE mon = new DISPLAY_DEVICE(); mon.cb = Marshal.SizeOf(typeof(DISPLAY_DEVICE));
+                    m.Name = EnumDisplayDevicesA(dd.DeviceName, 0, ref mon, 0) ? mon.DeviceString : dd.DeviceString;
+                    if (m.Primary) list.Insert(0, m); else list.Add(m);
+                }
+            }
+            catch { }
+            if (list.Count == 0)
+            {
+                Monitor m = new Monitor(); m.Device = null; m.Primary = true; m.Name = "Screen";
+                m.Bounds = Screen.PrimaryScreen.Bounds; list.Add(m);
+            }
+            for (int i = 0; i < list.Count; i++) list[i].Number = i + 1;
+            return list;
+        }
+
+        public static Size Native() { return Native(null); }
+        public static Size Native(string device)
         {
             try
             {
                 DEVMODE dm = new DEVMODE();
                 dm.dmSize = (short)Marshal.SizeOf(typeof(DEVMODE));
-                if (EnumDisplaySettingsA(null, -1, ref dm) && dm.dmPelsWidth > 0) return new Size(dm.dmPelsWidth, dm.dmPelsHeight);
+                if (EnumDisplaySettingsA(device, -1, ref dm) && dm.dmPelsWidth > 0) return new Size(dm.dmPelsWidth, dm.dmPelsHeight);
             }
             catch { }
             return Screen.PrimaryScreen.Bounds.Size;
         }
-        public static List<Size> Modes()
+        public static List<Size> Modes() { return Modes(null); }
+        public static List<Size> Modes(string device)
         {
             List<Size> list = new List<Size>();
             try
             {
                 DEVMODE dm = new DEVMODE();
                 dm.dmSize = (short)Marshal.SizeOf(typeof(DEVMODE));
-                for (int i = 0; i < 2000 && EnumDisplaySettingsA(null, i, ref dm); i++)
+                for (int i = 0; i < 2000 && EnumDisplaySettingsA(device, i, ref dm); i++)
                 {
                     Size s = new Size(dm.dmPelsWidth, dm.dmPelsHeight);
                     if (s.Width >= 800 && s.Height >= 600 && !list.Contains(s)) list.Add(s);
@@ -173,7 +227,7 @@ namespace Spv3Launcher
                 Array.Copy(ChimeraDefaults, b, ChimeraDefaults.Length);
             }
             b[0x02] = (byte)(s.On("anisotropic") ? 1 : 0);
-            b[0x0F] = (byte)(s.On("interpolation") ? 8 : 0);
+            b[0x0F] = (byte)Game.InterpLevel(s);
             b[0x1E] = 1;
             b[0x1F] = 0;
             // frame-rate limit: 60 for "60 FPS" (the default - Halo can misbehave above 60), 90 for "90 FPS (VR)", off for V-Sync
@@ -215,20 +269,27 @@ namespace Spv3Launcher
         }
 
         static string B(Settings s, string key) { return s.On(key) ? "true" : "false"; }
+        // Chimera frame interpolation level 0-9 ("Off" = 0; 8 = the old SPV3 default)
+        public static readonly string[] InterpLevels = { "Off", "1", "2", "3", "4", "5", "6", "7", "8", "9" };
+        public static int InterpLevel(Settings s)
+        {
+            int i = Array.IndexOf(InterpLevels, s.Get("interp_level"));
+            return i < 0 ? 8 : i;
+        }
 
         // The six presets of the old SPV3 loader, with its Chimera lines (frame interpolation, anisotropic filtering).
         // Order: gbuffer, adaptive_hdr, hud_visor, film_grain, volumetric, lens_dirt, motion_blur, dof, mxao, ssr, deband,
         //        normal_maps, detail_normal_maps, specular_maps, specular_lighting, bloom, interpolation, anisotropic
         public static readonly string[] PresetNames = { "Very Low", "Low", "Medium", "High", "Very High", "Ultra" };
         static readonly string[] PresetKeys = { "gbuffer", "adaptive_hdr", "hud_visor", "film_grain", "volumetric", "lens_dirt", "motion_blur", "dof", "mxao", "ssr", "deband",
-                                                "normal_maps", "detail_normal_maps", "specular_maps", "specular_lighting", "bloom", "interpolation", "anisotropic" };
+                                                "normal_maps", "detail_normal_maps", "specular_maps", "specular_lighting", "bloom", "interp_level", "anisotropic" };
         static readonly string[][] PresetValues = {
-            new string[] { "0", "1", "0", "0", "0", "0", "Off",      "Off",  "Off",  "0", "0", "0", "0", "0", "0", "0", "0", "0" },
-            new string[] { "1", "1", "0", "0", "1", "1", "Off",      "Off",  "Off",  "0", "0", "1", "0", "0", "1", "0", "1", "0" },
-            new string[] { "1", "1", "1", "0", "1", "1", "Built-in", "Low",  "Off",  "0", "1", "1", "1", "1", "1", "1", "1", "1" },
-            new string[] { "1", "1", "1", "1", "1", "1", "Low",      "Low",  "Low",  "0", "1", "1", "1", "1", "1", "1", "1", "1" },
-            new string[] { "1", "1", "1", "1", "1", "1", "High",     "High", "High", "0", "1", "1", "1", "1", "1", "1", "1", "1" },
-            new string[] { "1", "1", "1", "1", "1", "1", "High",     "High", "High", "1", "1", "1", "1", "1", "1", "1", "1", "1" } };
+            new string[] { "0", "1", "0", "0", "0", "0", "Off", "Off", "Off", "0", "0", "0", "0", "0", "0", "0", "Off", "0" },
+            new string[] { "1", "1", "0", "0", "1", "1", "Off", "Off", "Off", "0", "0", "1", "0", "0", "1", "0", "8", "0" },
+            new string[] { "1", "1", "1", "0", "1", "1", "Built-in", "Low", "Off", "0", "1", "1", "1", "1", "1", "1", "8", "1" },
+            new string[] { "1", "1", "1", "1", "1", "1", "Low", "Low", "Low", "0", "1", "1", "1", "1", "1", "1", "8", "1" },
+            new string[] { "1", "1", "1", "1", "1", "1", "High", "High", "High", "0", "1", "1", "1", "1", "1", "1", "8", "1" },
+            new string[] { "1", "1", "1", "1", "1", "1", "High", "High", "High", "1", "1", "1", "1", "1", "1", "1", "8", "1" } };
         public static void ApplyPreset(Settings s, string name)
         {
             int i = Array.IndexOf(PresetNames, name);
@@ -387,6 +448,22 @@ namespace Spv3Launcher
             }
             return false;
         }
+        // Running under Wine / Proton (Linux, Steam Deck)? Wine's ntdll has wine_get_version.
+        [DllImport("kernel32.dll", CharSet = CharSet.Ansi)] static extern IntPtr GetModuleHandleA(string name);
+        [DllImport("kernel32.dll", CharSet = CharSet.Ansi)] static extern IntPtr GetProcAddress(IntPtr module, string name);
+        [DllImport("ntdll.dll", EntryPoint = "wine_get_version", CallingConvention = CallingConvention.Cdecl)] static extern IntPtr WineGetVersion();
+        public static string WineVersion()
+        {
+            try
+            {
+                IntPtr nt = GetModuleHandleA("ntdll.dll");
+                if (nt == IntPtr.Zero || GetProcAddress(nt, "wine_get_version") == IntPtr.Zero) return null;
+                string v = Marshal.PtrToStringAnsi(WineGetVersion());
+                string deck = Environment.GetEnvironmentVariable("SteamDeck") == "1" ? ", Steam Deck" : "";
+                return "Wine " + v + deck + (Environment.GetEnvironmentVariable("STEAM_COMPAT_DATA_PATH") != null ? ", started by Steam (Proton)" : "");
+            }
+            catch { return null; }
+        }
         public static string HaloCeRegistry()
         {
             try
@@ -542,6 +619,7 @@ namespace Spv3Launcher
 
         public static List<PadDevice> Connected(List<string> notes)
         {
+            if (Checks.WineVersion() != null) return ConnectedWine(notes);
             List<PadDevice> list = new List<PadDevice>();
             try
             {
@@ -561,6 +639,85 @@ namespace Spv3Launcher
             catch (Exception e) { notes.Add("controllers could not be read: " + e.Message); }
             return list;
         }
+        // ---- Linux / Steam Deck (Proton). Windows' controller-name list doesn't exist there, so the names come from
+        // DirectInput itself - the same list and names Halo sees. Steam Input shows Halo a virtual Xbox-style pad
+        // ("Steam Virtual Gamepad", VID 28DE PID 11FF, or an Xbox 360 pad, VID 045E PID 028E); the Deck's own built-in
+        // controller (VID 28DE PID 1205) can show up next to it as a second device. Only one controller may be in the
+        // profile, so the Steam Input pad is recorded and the raw Deck controller is left out.
+        static List<PadDevice> ConnectedWine(List<string> notes)
+        {
+            List<PadDevice> all = DirectInputPads(notes);
+            List<PadDevice> list = new List<PadDevice>();
+            foreach (PadDevice d in all)
+            {
+                notes.Add(string.Format("DirectInput controller: {0} (VID {1:X4} PID {2:X4})", d.Name, d.Vid, d.Pid));
+                bool rawDeck = d.Vid == 0x28DE && d.Pid != 0x11FF;               // Valve hardware seen directly, not through Steam Input
+                if (!rawDeck) list.Add(d);
+            }
+            if (list.Count == 0 && all.Count > 0) { list.AddRange(all); notes.Add("no Steam Input pad found - recording the controller Halo sees first"); }
+            list.Sort(delegate (PadDevice a, PadDevice b) { return Rank(a).CompareTo(Rank(b)); });
+            return list;
+        }
+        static int Rank(PadDevice d)
+        {
+            if (d.Vid == 0x28DE && d.Pid == 0x11FF) return 0;                   // Steam Virtual Gamepad
+            if (d.Vid == 0x045E) return 1;                                      // Xbox-style pad (Steam Input or a real one)
+            return 2;
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct DIDEVICEINSTANCEW
+        {
+            public uint dwSize; public Guid guidInstance, guidProduct; public uint dwDevType;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string tszInstanceName;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string tszProductName;
+            public Guid guidFFDriver; public ushort wUsagePage, wUsage;
+        }
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int DI8Create(IntPtr inst, uint ver, ref Guid iid, out IntPtr di, IntPtr outer);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int EnumCb(IntPtr inst, IntPtr pv);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int EnumDevicesFn(IntPtr self, uint type, EnumCb cb, IntPtr pv, uint flags);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate uint ReleaseFn(IntPtr self);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr LoadLibraryW(string path);
+        [DllImport("kernel32.dll", CharSet = CharSet.Ansi)] static extern IntPtr GetProcAddress(IntPtr module, string name);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandleW(string name);
+
+        // The system's dinput8.dll by full path: SPV3's game folder has its own dinput8.dll (the add-on loader), which must
+        // not be loaded into the launcher.
+        static List<PadDevice> DirectInputPads(List<string> notes)
+        {
+            List<PadDevice> list = new List<PadDevice>();
+            try
+            {
+                IntPtr lib = LoadLibraryW(Path.Combine(Environment.SystemDirectory, "dinput8.dll"));
+                IntPtr fn = lib == IntPtr.Zero ? IntPtr.Zero : GetProcAddress(lib, "DirectInput8Create");
+                if (fn == IntPtr.Zero) { notes.Add("DirectInput could not be loaded"); return list; }
+                DI8Create create = (DI8Create)Marshal.GetDelegateForFunctionPointer(fn, typeof(DI8Create));
+                Guid iid = new Guid("BF798031-483A-4DA2-AA99-5D64ED369700");     // IID_IDirectInput8W
+                IntPtr di;
+                int hr = create(GetModuleHandleW(null), 0x0800, ref iid, out di, IntPtr.Zero);
+                if (hr < 0 || di == IntPtr.Zero) { notes.Add(string.Format("DirectInput did not start (0x{0:X8})", hr)); return list; }
+                IntPtr vt = Marshal.ReadIntPtr(di);
+                EnumDevicesFn en = (EnumDevicesFn)Marshal.GetDelegateForFunctionPointer(Marshal.ReadIntPtr(vt, 4 * IntPtr.Size), typeof(EnumDevicesFn));
+                ReleaseFn rel = (ReleaseFn)Marshal.GetDelegateForFunctionPointer(Marshal.ReadIntPtr(vt, 2 * IntPtr.Size), typeof(ReleaseFn));
+                EnumCb cb = delegate (IntPtr p, IntPtr pv)
+                {
+                    DIDEVICEINSTANCEW d = (DIDEVICEINSTANCEW)Marshal.PtrToStructure(p, typeof(DIDEVICEINSTANCEW));
+                    byte[] g = d.guidProduct.ToByteArray();                     // Data1 = PID << 16 | VID
+                    PadDevice pd = new PadDevice();
+                    pd.Vid = BitConverter.ToUInt16(g, 0); pd.Pid = BitConverter.ToUInt16(g, 2);
+                    pd.Name = (d.tszProductName ?? "").Trim();
+                    if (pd.Name.Length == 0) pd.Name = (d.tszInstanceName ?? "").Trim();
+                    if (pd.Name.Length > 0) list.Add(pd);
+                    return 1;                                                   // DIENUM_CONTINUE
+                };
+                en(di, 4 /* DI8DEVCLASS_GAMECTRL */, cb, IntPtr.Zero, 1 /* DIEDFL_ATTACHEDONLY */);
+                GC.KeepAlive(cb);
+                rel(di);
+            }
+            catch (Exception e) { notes.Add("DirectInput controllers could not be read: " + e.Message); }
+            return list;
+        }
+
         static string OemName(ushort vid, ushort pid)
         {
             string key = string.Format(@"System\CurrentControlSet\Control\MediaProperties\PrivateProperties\Joystick\OEM\VID_{0:X4}&PID_{1:X4}", vid, pid);
@@ -749,16 +906,80 @@ namespace Spv3Launcher
         static readonly Font RowFont = new Font("Segoe UI", 10f);
         static readonly Color Line = Color.FromArgb(0x33, 0x41, 0x4A), Ink = Color.FromArgb(0xE6, 0xEA, 0xEC), Muted = Color.FromArgb(0x9A, 0xA6, 0xAD);
         static readonly Color Accent = Color.FromArgb(0xF2, 0xA3, 0x3A), AccentInk = Color.FromArgb(0x1A, 0x12, 0x06), Good = Color.FromArgb(0x5B, 0xC4, 0x89), Bad = Color.FromArgb(0xE8, 0x7C, 0x6A);
-        const string Version = "0.18 test build";
+        const string Version = "0.25 test build";
 
         readonly string app = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
         readonly Settings set;
         readonly Dictionary<string, Panel> pages = new Dictionary<string, Panel>();
         readonly Dictionary<string, Button> navButtons = new Dictionary<string, Button>();
         Label filesStatus, mccStatus, fovLabel, playNote;
-        ComboBox resolutionBox;
+        ComboBox resolutionBox, displayBox;
         CheckBox fovAuto;
-        NumericUpDown fovBox;
+        NumericUpDown fovBox, customW, customH;
+        Label customLabel, barNote;
+        bool fovUpdating;
+        List<Display.Monitor> monitors = Display.Monitors();
+        readonly ToolTip tips = new ToolTip();
+        const string BarNoteText = "Settings are saved when you go back.   Version " + Version;
+
+        // ---- hover help: what each option does (shown as a tip and along the bottom bar; also when picked with a controller)
+        static readonly Dictionary<string, string> Help = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
+            { "display", "Which screen SPV3 runs on. In Windowed and Borderless mode the game window is moved onto this screen." },
+            { "resolution", "The size SPV3 draws the game at. Native uses the chosen screen's own resolution (the sharpest). Custom lets you type any size below. In Borderless mode a lower resolution is stretched to fill the screen (faster, but softer)." },
+            { "custom_res", "Width and height for a Custom resolution. In Full Screen your screen must support the size; in Windowed mode it must be smaller than the screen." },
+            { "frame_rate", "60 FPS is recommended (Halo can misbehave at higher frame rates). 90 FPS is for VR headsets. V-Sync locks the frame rate to your screen's refresh rate. 30 FPS is Halo's original frame rate." },
+            { "display_mode", "Full Screen: SPV3 takes over the screen. Windowed: a normal window with a frame (needs a resolution smaller than the screen). Borderless: a frameless window that fills the screen, so switching to other apps is quick (a lower resolution is stretched to fit)." },
+            { "fov_auto", "Works out the field of view from the shape of your resolution, so wide screens see more to the sides instead of looking zoomed in. The number below shows the result." },
+            { "fov", "How wide your view is, in degrees. With Automatic ticked it shows the value worked out for your resolution; untick Automatic to set your own." },
+            { "gpu_high", "On laptops with two graphics chips, tells Windows to run SPV3 on the faster one." },
+            { "pad_layout", "Puts the SPV3 controller layout into your profile every time the game starts. Untick it to keep a controller layout you made yourself." },
+            { "eax_audio", "EAX 3D sound (through DSOAL): richer sound with echoes and positional effects. It doesn't work well on all hardware and can cause crackling, missing sounds or crashes." },
+            { "doom_mode", "Centers your weapon on the screen, the way DOOM does." },
+            { "photo_mode", "Hides the HUD and your weapon, for taking screenshots." },
+            { "motion_blur", "How much motion blur. Low and High are SPV3's high-quality blur; Built-in is Halo's simpler blur, which is lighter - use it if the game runs below 25 FPS." },
+            { "dof", "Depth of field: blurs what is far from where you're looking. Turn it down for better performance." },
+            { "mxao", "Ambient occlusion (MXAO): soft shading where surfaces meet. Turn it down for better performance." },
+            { "adaptive_hdr", "High dynamic range that adapts to how bright the scene is. Bloom and SSR need it to look right." },
+            { "hud_visor", "HUD extras: visor holograms, helmet edges, water droplets and ice on the visor." },
+            { "film_grain", "A light film grain over the picture." },
+            { "volumetric", "Light scattering through fog, like shafts of light." },
+            { "lens_dirt", "Dirt and scratches on your visor that show up against bright light." },
+            { "ssr", "Screen-space reflections on shiny surfaces. Needs Adaptive HDR. Demanding." },
+            { "deband", "Smooths out color banding in soft gradients, such as skies." },
+            { "antialiasing", "Smooths jagged edges." },
+            { "presets", "Sets all the graphics options at once, from Very Low (fastest) to Ultra (best looking). Very Low turns off VISR and thermal vision." },
+            { "gbuffer", "Needed for VISR and thermal vision: turning it off disables both." },
+            { "normal_maps", "Adds more visual depth to models." },
+            { "detail_normal_maps", "Adds finer surface detail to models." },
+            { "specular_maps", "Adds extra lighting highlights to models." },
+            { "specular_lighting", "Makes the lighting on models more accurate." },
+            { "bloom", "Glow around bright spots. Needs Adaptive HDR." },
+            { "interp_level", "Frame interpolation (Chimera): Halo's game runs at 30 ticks a second; interpolation fills in the frames in between so motion looks smooth at 60 FPS and above. Higher levels are smoother but more demanding. 8 is SPV3's default; Off shows Halo's original 30-tick motion." },
+            { "anisotropic", "Keeps textures sharp when you see them at an angle, like floors stretching into the distance." },
+            { "cinema_bars", "Shows black bars at the top and bottom of the screen during cutscenes." },
+            { "attract", "Plays the SPV3 intro video when the game starts." },
+            { "console", "Lets you open Halo's developer console with the ~ key." },
+            { "devmode", "Starts Halo in developer mode, which allows developer commands in the console." },
+            { "check_news", "When the launcher opens it reads one small public file (news.json) from SPV3's GitHub page to show news and tell you when updated files are out. Nothing about you or your PC is sent." },
+            { "report", "Writes SPV3_test_report.txt with details about your PC and your SPV3 setup - send it with bug reports." },
+            { "folder", "Opens the SPV3 game folder." },
+            { "advanced", "Developer options and the test report." },
+            { "back", "Goes back to the main menu and saves your settings." },
+            { "Play SPV3", "Starts SPV3 with your settings." },
+            { "Settings", "Graphics, display, controller and sound settings." },
+            { "Install to MCC", "Set up SPV3 to play in Halo: The Master Chief Collection." },
+            { "Community", "Links to the SPV3 community." },
+            { "Exit", "Closes the launcher." },
+        };
+        // attach a help text to a control: a hover tip, and the bottom bar note while the mouse is over it
+        void Hint(Control c, string key)
+        {
+            string t;
+            if (c == null || !Help.TryGetValue(key, out t)) return;
+            tips.SetToolTip(c, t);
+            c.MouseEnter += delegate { if (barNote != null && barNote.Parent != null && barNote.FindForm() == c.FindForm()) barNote.Text = t; };
+            c.MouseLeave += delegate { if (barNote != null) barNote.Text = BarNoteText; };
+        }
         bool docsBefore, programDataBefore;
         DateTime started;
 
@@ -768,12 +989,14 @@ namespace Spv3Launcher
         public MainForm()
         {
             set = new Settings(Path.Combine(app, "spv3_launcher.ini"));
+            tips.AutoPopDelay = 20000; tips.InitialDelay = 450; tips.ReshowDelay = 150; tips.ShowAlways = true;
             Text = "SPV3.4";
             Icon = AppIcon();
             ClientSize = new Size(1120, 780);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
+            FitSmallScreen();
             BackColor = Ground; ForeColor = Ink;
             Font = new Font("Segoe UI", 9.5f);
             BuildHome(); BuildSettings(); BuildMcc(); BuildCommunity();
@@ -781,6 +1004,21 @@ namespace Spv3Launcher
             RefreshStatus();
             HideGameExe();
             Shown += delegate { if (!Checks.HaloCeInstalled()) AskForHaloCe(); };
+            FormClosing += delegate { if (pages.ContainsKey("Settings") && pages["Settings"].Visible) SaveSettings(); };
+            StartPadNavigation();
+        }
+
+        // Small screens (Steam Deck: 1280 x 800): with its title bar the window is taller than the screen and the bottom
+        // buttons (Save / Cancel) fall off it. There the window drops its title bar and sits centred in the screen;
+        // "Exit" in the menu (or Steam's own Exit Game) closes it.
+        void FitSmallScreen()
+        {
+            Rectangle wa = Screen.PrimaryScreen.WorkingArea;
+            Size outer = SizeFromClientSize(ClientSize);
+            if (outer.Height <= wa.Height && outer.Width <= wa.Width) return;
+            FormBorderStyle = FormBorderStyle.None;
+            StartPosition = FormStartPosition.Manual;
+            Location = new Point(wa.X + Math.Max(0, (wa.Width - ClientSize.Width) / 2), wa.Y + Math.Max(0, (wa.Height - ClientSize.Height) / 2));
         }
 
         const string HaloCeDownload = "https://www.mediafire.com/file/b2bdq7f1odc9d0w/halocesetup_en_1.00.exe/file";
@@ -896,7 +1134,7 @@ namespace Spv3Launcher
             c.ForeColor = PageInk; c.BackColor = Color.Transparent; c.Font = RowFont; c.Cursor = Cursors.Hand;
             c.Checked = set.On(key);
             c.CheckedChanged += delegate { set.Set(key, c.Checked ? "1" : "0"); };
-            parent.Controls.Add(c); return c;
+            parent.Controls.Add(c); Hint(c, key); return c;
         }
         ComboBox D(Control parent, int x, int y, int w, string[] items, string key)
         {
@@ -914,7 +1152,9 @@ namespace Spv3Launcher
         ComboBox DRow(Control parent, string text, int x, int y, int w, string[] items, string key)
         {
             Label l = L(parent, text, x, y + 4, 10f, PageInk, false); l.Font = RowFont;
-            return D(parent, x + ColW - w - 4, y, w, items, key);
+            ComboBox d = D(parent, x + ColW - w - 4, y, w, items, key);
+            Hint(l, key); Hint(d, key);
+            return d;
         }
         Label Heading(Control parent, string text, int x, int y)
         {
@@ -953,10 +1193,12 @@ namespace Spv3Launcher
         {
             Button b = B(bar, text, x, (BarH - 40) / 2, 150, 40, false); b.Font = new Font("Segoe UI", 11f); return b;
         }
+        // Leaving the Settings page (Back, B on a controller, or Escape) saves the settings: there is no Save / Cancel.
         void Show(string name)
         {
+            if (name != "Settings" && pages.ContainsKey("Settings") && pages["Settings"].Visible) SaveSettings();
             foreach (KeyValuePair<string, Panel> kv in pages) kv.Value.Visible = kv.Key == name;
-            if (name == "Settings") settingsSnapshot = set.Snapshot();
+            NavReset();
         }
         static void Open(string url)
         {
@@ -988,6 +1230,7 @@ namespace Spv3Launcher
             {
                 string item = items[i];
                 Button b = B(p, item, 24, y + i * 46, MenuW - 48, 44, true);
+                Hint(b, item);
                 if (i == 0) { b.BackColor = PlayBtn; b.Font = new Font("Segoe UI Semibold", 12f); }
                 b.Click += delegate
                 {
@@ -1001,9 +1244,9 @@ namespace Spv3Launcher
             int x = 1120 - 30;
             List<string[]> links = new List<string[]>();
             links.Add(new string[] { "Reddit", "https://www.reddit.com/r/halospv3" });
-            links.Add(new string[] { "Twitter", "" });
-            links.Add(new string[] { "Discord", "" });
-            links.Add(new string[] { "Wikia", "" });
+            links.Add(new string[] { "X", "https://x.com/halo_legacies" });
+            links.Add(new string[] { "Discord", "https://discord.gg/B3DHXpm" });
+            links.Add(new string[] { "Wiki", "https://halo-spv3.fandom.com/wiki/Halo_SPV3_Wiki" });
             links.Add(new string[] { "|", null });
             string[,] pdfs = { { "Readme", "readme.pdf" }, { "Changelog", "changelog.pdf" }, { "Credits", "credits.pdf" }, { "SPV3.3 Credits", "SPV3.3 Credits.pdf" } };
             for (int i = 0; i < pdfs.GetLength(0); i++)
@@ -1029,7 +1272,15 @@ namespace Spv3Launcher
 
             // news bar (the bar itself is drawn by ArtPanel)
             Label tag = L(p, "NEWS", MenuW + 30 + 12, NewsY + 6, 13f, NewsTag, false);
-            Label news = L(p, "The news feed will appear here once the launcher reads it from GitHub.", MenuW + 30 + 84, NewsY + 9, 10.5f, Color.White, false);
+            newsLabel = L(p, "", MenuW + 30 + 84, NewsY + 9, 10.5f, Color.White, false);
+            newsLabel.AutoSize = false; newsLabel.SetBounds(MenuW + 30 + 84, NewsY + 4, 1120 - 30 - (MenuW + 30 + 84) - 8, 28); newsLabel.TextAlign = ContentAlignment.MiddleLeft;
+            newsLabel.Text = set.On("check_news") ? "Checking for news..." : "News is turned off (Settings > Advanced).";
+            updateChip = new Label(); updateChip.AutoSize = false; updateChip.SetBounds(MenuW + 30, NewsY + 44, 420, 30);
+            updateChip.BackColor = Accent; updateChip.ForeColor = AccentInk; updateChip.Font = new Font("Segoe UI Semibold", 10f);
+            updateChip.TextAlign = ContentAlignment.MiddleCenter; updateChip.Cursor = Cursors.Hand; updateChip.Visible = false;
+            updateChip.Click += delegate { ShowUpdate(); };
+            p.Controls.Add(updateChip);
+            if (set.On("check_news")) CheckNews();
 
             // status chips, bottom right (also drawn by ArtPanel)
             filesStatus = L(p, "", 0, 780 - 56, 10f, Ink, false);
@@ -1055,7 +1306,6 @@ namespace Spv3Launcher
         readonly Dictionary<string, CheckBox> optionChecks = new Dictionary<string, CheckBox>();
         readonly Dictionary<string, ComboBox> optionCombos = new Dictionary<string, ComboBox>();
         readonly List<Button> presetButtons = new List<Button>();
-        Dictionary<string, string> settingsSnapshot;
         Label presetNote;
         bool loadingPreset;
 
@@ -1067,22 +1317,38 @@ namespace Spv3Launcher
             // General
             Heading(p, "General Settings", x1, top);
             int y = top + 48;
-            List<string> res = new List<string>(); res.Add("Native");
-            foreach (Size s in Display.Modes()) res.Add(s.Width + " x " + s.Height);
-            resolutionBox = DRow(p, "Resolution", x1, y, 140, res.ToArray(), "resolution"); y += r;
-            resolutionBox.SelectedIndexChanged += delegate { UpdateFov(); };
+            // screen: "Display 1 (main) - 2560 x 1440" ... stored as its number
+            Label dl = L(p, "Display", x1, y + 4, 10f, PageInk, false); dl.Font = RowFont;
+            displayBox = new ComboBox(); displayBox.DropDownStyle = ComboBoxStyle.DropDownList; displayBox.FlatStyle = FlatStyle.Flat;
+            displayBox.SetBounds(x1 + ColW - 200 - 4, y, 200, 28); displayBox.BackColor = Color.White; displayBox.ForeColor = PageInk; displayBox.Font = RowFont;
+            foreach (Display.Monitor m in monitors) displayBox.Items.Add(m.Label);
+            displayBox.SelectedIndex = ChosenMonitor().Number - 1;
+            set.Set("display", (displayBox.SelectedIndex + 1).ToString());
+            displayBox.SelectedIndexChanged += delegate { set.Set("display", (displayBox.SelectedIndex + 1).ToString()); FillResolutions(); UpdateFov(); };
+            p.Controls.Add(displayBox); Hint(dl, "display"); Hint(displayBox, "display"); y += r;
+            resolutionBox = DRow(p, "Resolution", x1, y, 140, ResolutionItems(), "resolution"); y += r;
+            resolutionBox.SelectedIndexChanged += delegate { UpdateCustom(); UpdateFov(); };
+            customLabel = L(p, "Custom Size", x1, y + 4, 10f, PageInk, false); customLabel.Font = RowFont;
+            customW = SizeBox(p, x1 + ColW - 4 - 140, y, "res_w", 640, 15360, 1920);
+            Label xl = L(p, "x", x1 + ColW - 4 - 140 + 66, y + 4, 10f, PageMuted, false); xl.Font = RowFont;
+            customH = SizeBox(p, x1 + ColW - 4 - 64, y, "res_h", 480, 8640, 1080);
+            Hint(customLabel, "custom_res"); Hint(customW, "custom_res"); Hint(customH, "custom_res"); y += r;
             DRow(p, "Frame Rate", x1, y, 140, new string[] { "60 FPS", "90 FPS (VR)", "V-Sync", "30 FPS" }, "frame_rate"); y += r;
             ComboBox mode = DRow(p, "Display Mode", x1, y, 140, new string[] { "Full Screen", "Windowed", "Borderless" }, "display_mode"); y += r;
-            mode.SelectedIndexChanged += delegate { resolutionBox.Enabled = set.Get("display_mode") != "Borderless"; UpdateFov(); };
-            resolutionBox.Enabled = set.Get("display_mode") != "Borderless";
+            mode.SelectedIndexChanged += delegate { UpdateCustom(); UpdateFov(); };
+            UpdateCustom();
             fovAuto = C(p, "Automatic Field of View", x1, y, "fov_auto"); y += r;
             fovAuto.CheckedChanged += delegate { UpdateFov(); };
-            L(p, "Field of View", x1, y + 4, 10f, PageInk, false).Font = RowFont;
-            fovBox = new NumericUpDown(); fovBox.SetBounds(x1 + ColW - 74, y, 70, 28); fovBox.Minimum = 40; fovBox.Maximum = 120; fovBox.DecimalPlaces = 0;
+            Label fl = L(p, "Field of View", x1, y + 4, 10f, PageInk, false); fl.Font = RowFont;
+            fovBox = new NumericUpDown(); fovBox.SetBounds(x1 + ColW - 84, y, 80, 28); fovBox.Minimum = 40; fovBox.Maximum = 150; fovBox.DecimalPlaces = 2; fovBox.Increment = 1;
             fovBox.BackColor = Color.White; fovBox.ForeColor = PageInk; fovBox.Font = RowFont; fovBox.BorderStyle = BorderStyle.FixedSingle;
-            decimal fv; fovBox.Value = decimal.TryParse(set.Get("fov"), out fv) && fv >= 40 && fv <= 120 ? fv : 70;
-            fovBox.ValueChanged += delegate { set.Set("fov", fovBox.Value.ToString("0")); UpdateFov(); };
-            p.Controls.Add(fovBox); y += r;
+            fovBox.Value = ManualFov();
+            fovBox.ValueChanged += delegate
+            {
+                if (fovUpdating) return;
+                set.Set("fov", fovBox.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)); UpdateFov();
+            };
+            p.Controls.Add(fovBox); Hint(fl, "fov"); Hint(fovBox, "fov"); y += r;
             fovLabel = L(p, "", x1, y, 8.5f, PageMuted, false); y += 26;
             Rule(p, x1, y + 4); y += 14;
             C(p, "High-Performance GPU", x1, y, "gpu_high"); y += r;
@@ -1120,6 +1386,7 @@ namespace Spv3Launcher
                 string name = Game.PresetNames[i];
                 Button b = B(p, name, x2 + (i % 3) * (bw + 2), y + (i / 3) * 34, bw, 32, false);
                 b.Click += delegate { LoadPreset(name); };
+                Hint(b, "presets");
                 presetButtons.Add(b);
             }
             presetNote = L(p, "", x2, y + 72, 8.5f, PageMuted, false);
@@ -1131,46 +1398,38 @@ namespace Spv3Launcher
                              { "Specular Maps", "specular_maps" }, { "Specular Lighting", "specular_lighting" }, { "Bloom", "bloom" } };
             for (int i = 0; i < os.GetLength(0); i++) { Opt(C(p, os[i, 0], x3, y, os[i, 1]), os[i, 1]); y += r; }
             Rule(p, x3, y + 6); y += 18;
-            Opt(C(p, "Frame Interpolation", x3, y, "interpolation"), "interpolation"); y += r;
+            Opt(DRow(p, "Frame Interpolation", x3, y, 90, Game.InterpLevels, "interp_level"), "interp_level"); y += r;
             Opt(C(p, "Anisotropic Filtering", x3, y, "anisotropic"), "anisotropic"); y += r;
             Rule(p, x3, y + 6); y += 18;
             C(p, "Cinematic Bars", x3, y, "cinema_bars"); y += r;
             Para(p, "Saves and settings are kept in the \"profile\" folder beside this program, not in Documents.", x3, y + 16, ColW, 40, PageMuted).Font = new Font("Segoe UI", 8.5f);
 
             Panel bar = BottomBar(p);
-            BarButton(bar, "Save", 56).Click += delegate { SaveSettings(); Show("Home"); };
-            BarButton(bar, "Cancel", 56 + 152).Click += delegate { CancelSettings(); };
-            L(bar, "Version " + Version, 56 + 2 * 152 + 24, BarH / 2 - 9, 9.5f, BarMuted, false);
-            BarButton(bar, "Advanced", 1120 - 56 - 150).Click += delegate { ShowAdvanced(); };
+            Button back = BarButton(bar, "Back", 56); back.Click += delegate { Show("Home"); }; Hint(back, "back");
+            barNote = L(bar, BarNoteText, 56 + 152 + 24, 10, 9.5f, BarMuted, false);
+            barNote.AutoSize = false; barNote.SetBounds(56 + 152 + 24, 6, 1120 - 2 * (56 + 152 + 24), BarH - 12); barNote.TextAlign = ContentAlignment.MiddleLeft;
+            Button adv = BarButton(bar, "Advanced", 1120 - 56 - 150); adv.Click += delegate { ShowAdvanced(); }; Hint(adv, "advanced");
 
             UpdateFov();
             ShowPreset();
-        }
-        void CancelSettings()
-        {
-            if (settingsSnapshot != null) set.Restore(settingsSnapshot);
-            Panel old = pages["Settings"];
-            Controls.Remove(old); old.Dispose();
-            optionChecks.Clear(); optionCombos.Clear(); presetButtons.Clear();
-            BuildSettings();
-            Show("Home");
         }
         // developer options and the test report
         void ShowAdvanced()
         {
             using (Form f = new Form())
             {
-                f.Text = "SPV3.4 - Advanced"; f.Icon = Icon; f.ClientSize = new Size(ColW + 80, 330);
+                f.Text = "SPV3.4 - Advanced"; f.Icon = Icon; f.ClientSize = new Size(ColW + 80, 361);
                 f.FormBorderStyle = FormBorderStyle.FixedDialog; f.MaximizeBox = false; f.MinimizeBox = false;
                 f.StartPosition = FormStartPosition.CenterParent; f.BackColor = PageColor; f.Font = Font;
                 Heading(f, "Advanced", 40, 16);
                 int y = 62;
                 C(f, "Play the Intro Video", 40, y, "attract"); y += 31;
                 C(f, "Developer Console (~ key)", 40, y, "console"); y += 31;
-                C(f, "Developer Mode", 40, y, "devmode"); y += 44;
-                Button rep = B(f, "Write Test Report", 40, y, ColW, 34, false); y += 40;
+                C(f, "Developer Mode", 40, y, "devmode"); y += 31;
+                C(f, "Check for News and Updates", 40, y, "check_news"); y += 44;
+                Button rep = B(f, "Write Test Report", 40, y, ColW, 34, false); y += 40; Hint(rep, "report");
                 rep.Click += delegate { string file = WriteReport("Written on request (no game run)."); Open(file); };
-                Button folder = B(f, "Open the SPV3 Folder", 40, y, ColW, 34, false); y += 50;
+                Button folder = B(f, "Open the SPV3 Folder", 40, y, ColW, 34, false); y += 50; Hint(folder, "folder");
                 folder.Click += delegate { Open(app); };
                 Button ok = B(f, "Close", 40 + ColW - 110, y, 110, 34, false); ok.DialogResult = DialogResult.OK; f.AcceptButton = ok; f.CancelButton = ok;
                 f.ShowDialog(this);
@@ -1231,27 +1490,274 @@ namespace Spv3Launcher
             presetNote.Text = now == "Custom" ? "Custom: the options don't match a preset." : now == "Very Low" ? "Very Low turns off VISR and thermal vision." : "";
         }
 
+        Display.Monitor ChosenMonitor()
+        {
+            int n; if (!int.TryParse(set.Get("display"), out n)) n = 1;
+            if (n < 1 || n > monitors.Count) n = 1;
+            return monitors[n - 1];
+        }
+        Size NativeSize() { return ChosenMonitor().Bounds.Size; }
+        string[] ResolutionItems()
+        {
+            List<string> res = new List<string>(); res.Add("Native");
+            foreach (Size s in Display.Modes(ChosenMonitor().Device)) res.Add(s.Width + " x " + s.Height);
+            res.Add("Custom");
+            return res.ToArray();
+        }
+        // the chosen screen changed: list its own resolutions, keeping the choice if that screen has it too
+        void FillResolutions()
+        {
+            if (resolutionBox == null) return;
+            string keep = set.Get("resolution");
+            string[] items = ResolutionItems();
+            resolutionBox.Items.Clear(); resolutionBox.Items.AddRange(items);
+            int i = Array.IndexOf(items, keep);
+            resolutionBox.SelectedIndex = i >= 0 ? i : 0;
+        }
+        NumericUpDown SizeBox(Control parent, int x, int y, string key, int min, int max, int def)
+        {
+            NumericUpDown n = new NumericUpDown(); n.SetBounds(x, y, 62, 28); n.Minimum = min; n.Maximum = max; n.DecimalPlaces = 0;
+            n.BackColor = Color.White; n.ForeColor = PageInk; n.Font = RowFont; n.BorderStyle = BorderStyle.FixedSingle;
+            int v; n.Value = int.TryParse(set.Get(key), out v) && v >= min && v <= max ? v : def;
+            set.Set(key, n.Value.ToString("0"));
+            n.ValueChanged += delegate { set.Set(key, n.Value.ToString("0")); UpdateFov(); };
+            parent.Controls.Add(n); return n;
+        }
+        void UpdateCustom()
+        {
+            if (customW == null || resolutionBox == null) return;
+            bool on = Convert.ToString(resolutionBox.SelectedItem) == "Custom";
+            customW.Enabled = on; customH.Enabled = on; customLabel.ForeColor = on ? PageInk : PageMuted;
+        }
         Size ChosenResolution()
         {
-            if (set.Get("display_mode") == "Borderless") return Display.Native();   // borderless always fills the screen
             string r = Convert.ToString(resolutionBox == null ? set.Get("resolution") : resolutionBox.SelectedItem);
+            if (r == "Custom")
+            {
+                int w, h;
+                if (int.TryParse(set.Get("res_w"), out w) && int.TryParse(set.Get("res_h"), out h) && w >= 640 && h >= 480) return new Size(w, h);
+                return NativeSize();
+            }
             Match m = Regex.Match(r ?? "", @"^(\d+) x (\d+)$");
             if (m.Success) return new Size(int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value));
-            return Display.Native();
+            return NativeSize();
+        }
+        decimal ManualFov()
+        {
+            double f;
+            if (!double.TryParse(set.Get("fov"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out f)) f = 70;
+            return (decimal)Math.Max(40, Math.Min(150, f));
         }
         double ChosenFov()
         {
             Size s = ChosenResolution();
             if (set.On("fov_auto")) return Game.CalculateFov(s.Width, s.Height);
-            double f; return double.TryParse(set.Get("fov"), out f) ? f : 70;
+            return (double)ManualFov();
         }
+        // the Field of View box always shows the field of view the game will get: with Automatic ticked, the value worked
+        // out for the chosen resolution (updated as the resolution, screen or display mode change)
         void UpdateFov()
         {
             if (fovLabel == null) return;
             Size s = ChosenResolution();
+            double calc = Game.CalculateFov(s.Width, s.Height);
+            fovUpdating = true;
             fovBox.Enabled = !fovAuto.Checked;
-            fovLabel.Text = "Calculated: " + Game.CalculateFov(s.Width, s.Height).ToString("0.00") + "\u00B0 for " + s.Width + " x " + s.Height;
+            fovBox.Value = fovAuto.Checked ? (decimal)Math.Max(40, Math.Min(150, calc)) : ManualFov();
+            fovUpdating = false;
+            fovLabel.Text = fovAuto.Checked
+                ? "Worked out for " + s.Width + " x " + s.Height + " on Display " + ChosenMonitor().Number
+                : "Automatic would be " + calc.ToString("0.00") + "\u00B0 for " + s.Width + " x " + s.Height;
         }
+        // ---- Controller / keyboard navigation (Steam Deck). D-pad or left stick (or the arrow keys) move a highlight to the
+        // nearest button, tick box or list in that direction; A (or Enter) presses it - on a list or number it opens it, the
+        // D-pad then changes the value and A closes it; B (or Escape) goes back (closes a window, leaves a page; leaving
+        // Settings saves). The controller is read with XInput, which Proton passes on from Steam Input.
+        [StructLayout(LayoutKind.Sequential)]
+        struct XINPUT_STATE { public uint dwPacketNumber; public ushort wButtons; public byte bLeftTrigger, bRightTrigger; public short sThumbLX, sThumbLY, sThumbRX, sThumbRY; }
+        [DllImport("xinput1_4.dll", EntryPoint = "XInputGetState")] static extern uint XInputGetState14(uint user, out XINPUT_STATE state);
+        [DllImport("xinput9_1_0.dll", EntryPoint = "XInputGetState")] static extern uint XInputGetState910(uint user, out XINPUT_STATE state);
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr wnd, out uint pid);
+        int xinputDll;                       // 0 = try 1_4, 1 = 9_1_0, 2 = none
+        Timer padTimer;
+        int padHeld; DateTime padNext;       // the direction / button held, and when it repeats
+        Control navCur;                      // the highlighted control
+        bool navEditing; int navEditStart;   // a list / number is open for changing
+        Color navOldBack, navOldFore, navOldBorder; int navOldBorderSize;
+
+        const int PadUp = 1, PadDown = 2, PadLeft = 4, PadRight = 8, PadA = 0x1000, PadB = 0x2000;
+
+        void StartPadNavigation()
+        {
+            padTimer = new Timer(); padTimer.Interval = 33;
+            padTimer.Tick += delegate { PollPad(); };
+            padTimer.Start();
+        }
+        bool ReadPad(out XINPUT_STATE st)
+        {
+            st = new XINPUT_STATE();
+            for (uint i = 0; i < 4; i++)
+            {
+                try
+                {
+                    uint r = xinputDll == 0 ? XInputGetState14(i, out st) : xinputDll == 1 ? XInputGetState910(i, out st) : 1;
+                    if (r == 0) return true;
+                }
+                catch (Exception) { if (xinputDll < 2) { xinputDll++; i--; } }
+            }
+            return false;
+        }
+        void PollPad()
+        {
+            XINPUT_STATE st;
+            if (!ReadPad(out st)) { padHeld = 0; return; }
+            int b = st.wButtons & (PadUp | PadDown | PadLeft | PadRight | PadA | PadB);
+            if (st.sThumbLY > 16000) b |= PadUp; else if (st.sThumbLY < -16000) b |= PadDown;
+            if (st.sThumbLX > 16000) b |= PadRight; else if (st.sThumbLX < -16000) b |= PadLeft;
+            int one = (b & PadA) != 0 ? PadA : (b & PadB) != 0 ? PadB : (b & PadUp) != 0 ? PadUp : (b & PadDown) != 0 ? PadDown : (b & PadLeft) != 0 ? PadLeft : (b & PadRight) != 0 ? PadRight : 0;
+            if (one == 0) { padHeld = 0; return; }
+            DateTime now = DateTime.Now;
+            if (one == padHeld && now < padNext) return;
+            bool repeat = one == padHeld;
+            padNext = now.AddMilliseconds(repeat ? 140 : 420); padHeld = one;
+            if (repeat && (one == PadA || one == PadB)) { padNext = DateTime.MaxValue; return; }   // A / B don't repeat
+            uint pid; GetWindowThreadProcessId(GetForegroundWindow(), out pid);
+            if (pid != (uint)Process.GetCurrentProcess().Id) return;                              // another program has the screen
+            if (Form.ActiveForm == null)
+            {
+                // a Windows message box: A = its highlighted button, B = close, left / right = the other button
+                SendKeys.SendWait(one == PadA ? "{ENTER}" : one == PadB ? "{ESC}" : one == PadLeft ? "{LEFT}" : one == PadRight ? "{RIGHT}" : one == PadUp ? "{UP}" : "{DOWN}");
+                return;
+            }
+            NavInput(one);
+        }
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            ComboBox cb = ActiveControl as ComboBox;
+            if (cb != null && cb.DroppedDown && !navEditing) return base.ProcessCmdKey(ref msg, keyData);
+            int one = keyData == Keys.Up ? PadUp : keyData == Keys.Down ? PadDown : keyData == Keys.Left ? PadLeft : keyData == Keys.Right ? PadRight
+                    : keyData == Keys.Enter ? PadA : keyData == Keys.Escape ? PadB : 0;
+            if (one == PadA && navCur == null) return base.ProcessCmdKey(ref msg, keyData);       // Enter on a clicked control: as usual
+            if (one != 0 && NavInput(one)) return true;
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+        Control NavRoot()
+        {
+            Form f = Form.ActiveForm;
+            if (f != null && f != this) return f;
+            foreach (KeyValuePair<string, Panel> kv in pages) if (kv.Value.Visible) return kv.Value;
+            return this;
+        }
+        void NavReset() { NavMark(null); navEditing = false; }
+        bool NavUsable(Control c)
+        {
+            if (!c.Visible || !c.Enabled) return false;
+            if (c is Button || c is CheckBox || c is ComboBox || c is NumericUpDown) return true;
+            return c is Label && c.Cursor == Cursors.Hand;                                        // links
+        }
+        void NavCollect(Control parent, List<Control> into)
+        {
+            foreach (Control c in parent.Controls)
+            {
+                if (!c.Visible) continue;
+                if (NavUsable(c)) into.Add(c); else if (!(c is NumericUpDown)) NavCollect(c, into);
+            }
+        }
+        Rectangle NavRect(Control c) { return c.Parent.RectangleToScreen(c.Bounds); }
+        bool NavInput(int one)
+        {
+            Control root = NavRoot();
+            if (navCur != null && (navCur.IsDisposed || !navCur.Visible || !IsInside(navCur, root))) NavReset();
+            if (navEditing && navCur != null) { NavEdit(one); return true; }
+            if (one == PadB)
+            {
+                Form f = Form.ActiveForm;
+                if (f != null && f != this) { if (f.CancelButton != null) f.CancelButton.PerformClick(); else f.Close(); return true; }
+                if (!pages["Home"].Visible) { Show("Home"); return true; }
+                return false;
+            }
+            List<Control> all = new List<Control>(); NavCollect(root, all);
+            if (all.Count == 0) return false;
+            if (navCur == null)
+            {
+                // first press: highlight a sensible start (Play on the home page, else the top-left control)
+                Control start = null;
+                foreach (Control c in all) if (c.Text == "Play SPV3") start = c;
+                if (start == null) { start = all[0]; foreach (Control c in all) { Rectangle a = NavRect(c), z = NavRect(start); if (a.Y + a.X / 4 < z.Y + z.X / 4) start = c; } }
+                NavMark(start);
+                return true;
+            }
+            if (one == PadA) { NavActivate(navCur); return true; }
+            Rectangle cr = NavRect(navCur);
+            Point c0 = new Point(cr.X + cr.Width / 2, cr.Y + cr.Height / 2);
+            Control best = null; double bestScore = double.MaxValue;
+            foreach (Control c in all)
+            {
+                if (c == navCur) continue;
+                Rectangle r = NavRect(c);
+                Point p = new Point(r.X + r.Width / 2, r.Y + r.Height / 2);
+                int along = one == PadUp ? c0.Y - p.Y : one == PadDown ? p.Y - c0.Y : one == PadLeft ? c0.X - p.X : p.X - c0.X;
+                int across = one == PadUp || one == PadDown ? Math.Abs(p.X - c0.X) : Math.Abs(p.Y - c0.Y);
+                if (along < 6) continue;
+                double score = along + across * 2.5;
+                if (score < bestScore) { bestScore = score; best = c; }
+            }
+            if (best != null) NavMark(best);
+            return true;
+        }
+        static bool IsInside(Control c, Control root) { for (Control p = c; p != null; p = p.Parent) if (p == root) return true; return false; }
+        void NavActivate(Control c)
+        {
+            if (c is Button) ((Button)c).PerformClick();
+            else if (c is CheckBox) ((CheckBox)c).Checked = !((CheckBox)c).Checked;
+            else if (c is ComboBox) { ComboBox d = (ComboBox)c; navEditing = true; navEditStart = d.SelectedIndex; d.Focus(); d.DroppedDown = true; }
+            else if (c is NumericUpDown) { NumericUpDown n = (NumericUpDown)c; navEditing = true; navEditStart = (int)n.Value; n.Focus(); n.BackColor = Accent; }
+            else typeof(Control).GetMethod("OnClick", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(c, new object[] { EventArgs.Empty });
+        }
+        void NavEdit(int one)
+        {
+            ComboBox d = navCur as ComboBox; NumericUpDown n = navCur as NumericUpDown;
+            int step = one == PadUp || one == PadRight ? -1 : one == PadDown || one == PadLeft ? 1 : 0;
+            if (d != null)
+            {
+                if (step != 0 && d.Items.Count > 0) d.SelectedIndex = Math.Max(0, Math.Min(d.Items.Count - 1, d.SelectedIndex + step));
+                if (one == PadB && navEditStart >= 0 && navEditStart < d.Items.Count) d.SelectedIndex = navEditStart;
+                if (one == PadA || one == PadB) { d.DroppedDown = false; navEditing = false; }
+            }
+            else if (n != null)
+            {
+                if (step != 0) n.Value = Math.Max(n.Minimum, Math.Min(n.Maximum, n.Value - step));
+                if (one == PadB) n.Value = Math.Max(n.Minimum, Math.Min(n.Maximum, navEditStart));
+                if (one == PadA || one == PadB) { navEditing = false; n.BackColor = Color.FromArgb(0xD6, 0xE6, 0xF5); }
+            }
+            else navEditing = false;
+        }
+        // the highlight: an orange frame on buttons, a light blue band behind tick boxes, lists and numbers, orange link text
+        void NavMark(Control c)
+        {
+            Control old = navCur;
+            if (old != null && !old.IsDisposed)
+            {
+                Button ob = old as Button;
+                if (ob != null) { ob.FlatAppearance.BorderColor = navOldBorder; ob.FlatAppearance.BorderSize = navOldBorderSize; }
+                else if (old is Label) old.ForeColor = navOldFore;
+                else old.BackColor = navOldBack;
+            }
+            navCur = c;
+            if (barNote != null) { string t = c == null ? null : tips.GetToolTip(c); barNote.Text = string.IsNullOrEmpty(t) ? BarNoteText : t; }
+            if (c == null) return;
+            Button b = c as Button;
+            if (b != null)
+            {
+                navOldBorder = b.FlatAppearance.BorderColor; navOldBorderSize = b.FlatAppearance.BorderSize;
+                b.FlatAppearance.BorderColor = Accent; b.FlatAppearance.BorderSize = 3;
+            }
+            else if (c is Label) { navOldFore = c.ForeColor; c.ForeColor = Accent; }
+            else { navOldBack = c.BackColor; c.BackColor = Color.FromArgb(0xD6, 0xE6, 0xF5); }
+            if (c.CanFocus && !(c is ComboBox)) c.Focus();
+        }
+
         void SaveSettings()
         {
             try { set.Save(); Game.WriteInitc(app, set, Resume.Lines(app, ProfileDir)); }
@@ -1278,13 +1784,196 @@ namespace Spv3Launcher
             L(bar, "Version " + Version, 56 + 2 * 152 + 24, BarH / 2 - 9, 9.5f, BarMuted, false);
         }
 
+        // ---- News and updates. One public file in SPV3's GitHub repository, read when the launcher opens (if "Check for
+        // News and Updates" is on): a message for the news bar and the SHA-256 of each released program file. Files that
+        // differ from the release are listed; the player downloads them from the update page and saves them into the SPV3
+        // folder themselves - the launcher never downloads or replaces anything. Nothing is sent but the request itself.
+        const string NewsUrl = "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/news.json";
+        Label newsLabel, updateChip;
+        string newsLink = "", updatePage = "https://github.com/Masterz1337/SPV3.4/releases/latest", updateNotes = "", latestLauncher = "";
+        List<string[]> releaseFiles = new List<string[]>();          // { path, sha256, url (optional: where to download it), size }
+        List<string> outdated = new List<string>();
+        void CheckNews()
+        {
+            System.Threading.Thread t = new System.Threading.Thread(delegate ()
+            {
+                string text = null, err = null;
+                try
+                {
+                    System.Net.ServicePointManager.SecurityProtocol = (System.Net.SecurityProtocolType)3072;   // TLS 1.2
+                    using (System.Net.WebClient wc = new System.Net.WebClient())
+                    {
+                        wc.Encoding = Encoding.UTF8;
+                        wc.Headers[System.Net.HttpRequestHeader.UserAgent] = "SPV3.4-launcher";
+                        wc.Headers[System.Net.HttpRequestHeader.CacheControl] = "no-cache";
+                        text = wc.DownloadString(NewsUrl + "?t=" + DateTime.UtcNow.Ticks);
+                    }
+                }
+                catch (Exception e) { err = e.Message; }
+                try { BeginInvoke((MethodInvoker)delegate { NewsArrived(text, err); }); } catch { }
+            });
+            t.IsBackground = true; t.Start();
+        }
+        static string Str(Dictionary<string, object> d, string k) { object o; return d != null && d.TryGetValue(k, out o) && o != null ? Convert.ToString(o) : ""; }
+        void NewsArrived(string text, string err)
+        {
+            if (text == null) { newsLabel.Text = "No news right now (couldn't reach GitHub)."; newsNote = "not reached: " + err; return; }
+            Dictionary<string, object> d = null;
+            try { d = new System.Web.Script.Serialization.JavaScriptSerializer().DeserializeObject(text) as Dictionary<string, object>; } catch { }
+            if (d == null) { newsLabel.Text = "No news right now."; newsNote = "news.json could not be read"; return; }
+            string msg = Str(d, "message");
+            newsLabel.Text = msg.Length > 0 ? msg : "No news right now.";
+            newsLink = Str(d, "message_link");
+            if (newsLink.Length > 0) { newsLabel.Cursor = Cursors.Hand; newsLabel.Click += delegate { Open(newsLink); }; tips.SetToolTip(newsLabel, newsLink); }
+            if (Str(d, "update_page").Length > 0) updatePage = Str(d, "update_page");
+            updateNotes = Str(d, "update_notes");
+            latestLauncher = Str(d, "latest_launcher");
+            releaseFiles.Clear();
+            object fo; object[] fl = d.TryGetValue("files", out fo) ? fo as object[] : null;
+            if (fl != null)
+                foreach (object o in fl)
+                {
+                    Dictionary<string, object> f = o as Dictionary<string, object>;
+                    if (f != null && Str(f, "path").Length > 0) releaseFiles.Add(new string[] { Str(f, "path"), Str(f, "sha256").ToLowerInvariant(), Str(f, "url"), Str(f, "size") });
+                }
+            // comparing big maps takes a while: done in the background, with a cache of fingerprints in profile\
+            System.Threading.Thread t = new System.Threading.Thread(delegate ()
+            {
+                List<string> o = FindOutdated();
+                try { BeginInvoke((MethodInvoker)delegate { ShowOutdated(o); }); } catch { }
+            });
+            t.IsBackground = true; t.Start();
+        }
+        static double VersionNumber(string v) { Match m = Regex.Match(v ?? "", @"\d+(\.\d+)?"); double x; return m.Success && double.TryParse(m.Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out x) ? x : 0; }
+        bool DevFolder { get { return Directory.Exists(Path.Combine(app, "tags")); } }   // a development folder has newer files than the release
+        // which released files differ from the player's (runs on a background thread)
+        List<string> FindOutdated()
+        {
+            List<string> o = new List<string>();
+            if (!DevFolder)
+            {
+                Dictionary<string, string> cache = LoadHashCache();
+                foreach (string[] f in releaseFiles)
+                {
+                    string local = Path.Combine(app, f[0].Replace('/', '\\'));
+                    if (!File.Exists(local)) { o.Add(f[0]); continue; }
+                    long size; FileInfo fi = new FileInfo(local);
+                    if (f[3].Length > 0 && long.TryParse(f[3], out size) && size != fi.Length) { o.Add(f[0]); continue; }   // different size: no need to read it
+                    if (f[1].Length != 64) continue;
+                    string key = f[0].ToLowerInvariant() + "|" + fi.Length + "|" + fi.LastWriteTimeUtc.Ticks, h;
+                    if (!cache.TryGetValue(key, out h)) { h = Sha256(local); if (h.Length > 0) cache[key] = h; }
+                    if (h != f[1]) o.Add(f[0]);
+                }
+                SaveHashCache(cache);
+            }
+            bool newerLauncher = latestLauncher.Length > 0 && VersionNumber(latestLauncher) > VersionNumber(Version);
+            if (newerLauncher && !o.Contains("SPV3.4.exe")) o.Insert(0, "SPV3.4.exe");
+            return o;
+        }
+        void ShowOutdated(List<string> o)
+        {
+            outdated = o;
+            updateChip.Visible = outdated.Count > 0;
+            updateChip.Text = "Update available: " + outdated.Count + (outdated.Count == 1 ? " file" : " files") + " - click for details";
+            newsNote = DevFolder ? "development folder: files not compared" : outdated.Count + " of " + releaseFiles.Count + " release files differ";
+        }
+        string HashCachePath { get { return Path.Combine(ProfileDir, "file_hashes.txt"); } }
+        Dictionary<string, string> LoadHashCache()
+        {
+            Dictionary<string, string> c = new Dictionary<string, string>();
+            try
+            {
+                if (File.Exists(HashCachePath))
+                    foreach (string line in File.ReadAllLines(HashCachePath)) { int i = line.LastIndexOf('='); if (i > 0) c[line.Substring(0, i)] = line.Substring(i + 1); }
+            }
+            catch { }
+            return c;
+        }
+        void SaveHashCache(Dictionary<string, string> c)
+        {
+            try
+            {
+                Directory.CreateDirectory(ProfileDir);
+                List<string> lines = new List<string>();
+                foreach (KeyValuePair<string, string> kv in c) lines.Add(kv.Key + "=" + kv.Value);
+                File.WriteAllLines(HashCachePath, lines.ToArray());
+            }
+            catch { }
+        }
+        string[] ReleaseFile(string path) { foreach (string[] f in releaseFiles) if (f[0] == path) return f; return null; }
+        // where a file is downloaded: its own link (big maps are on MediaFire) or the GitHub release page
+        string DownloadUrl(string path) { string[] f = ReleaseFile(path); return f != null && f[2].Length > 0 ? f[2] : updatePage; }
+        string newsNote = "not checked";
+        static string Sha256(string path)
+        {
+            try
+            {
+                using (System.Security.Cryptography.SHA256 h = System.Security.Cryptography.SHA256.Create())
+                using (FileStream fs = File.OpenRead(path))
+                    return BitConverter.ToString(h.ComputeHash(fs)).Replace("-", "").ToLowerInvariant();
+            }
+            catch { return ""; }
+        }
+        void ShowUpdate()
+        {
+            using (Form f = new Form())
+            {
+                f.Text = "SPV3.4 - Update available"; f.Icon = Icon; f.ClientSize = new Size(640, 470);
+                f.FormBorderStyle = FormBorderStyle.FixedDialog; f.MaximizeBox = false; f.MinimizeBox = false;
+                f.StartPosition = FormStartPosition.CenterParent; f.BackColor = PageColor; f.ForeColor = PageInk; f.Font = Font;
+                L(f, "Updated SPV3 files are available", 24, 18, 14f, PageHead, true);
+                int y = 56;
+                if (updateNotes.Length > 0) { Para(f, updateNotes, 24, y, 592, 44, PageInk); y += 50; }
+                Para(f, "1. Click \"Download\" to open the update page in your browser and download the files listed below.\n" +
+                        "2. Save each file into your SPV3 folder (\"Open SPV3 Folder\"), in the sub-folder shown (e.g. maps\\), replacing the old one.\n" +
+                        "3. Close the game first. If you replace SPV3.4.exe, close this launcher too, then open it again.", 24, y, 592, 70, PageInk);
+                y += 78;
+                ListBox lb = new ListBox(); lb.SetBounds(24, y, 592, 170); lb.Font = RowFont; lb.BorderStyle = BorderStyle.FixedSingle;
+                MethodInvoker fill = delegate
+                {
+                    lb.Items.Clear();
+                    foreach (string o in outdated)
+                    {
+                        string u = DownloadUrl(o);
+                        string from = u.IndexOf("mediafire", StringComparison.OrdinalIgnoreCase) >= 0 ? "MediaFire" : u.IndexOf("github", StringComparison.OrdinalIgnoreCase) >= 0 ? "GitHub" : "download page";
+                        lb.Items.Add(o.Replace('/', '\\') + "   (" + (File.Exists(Path.Combine(app, o.Replace('/', '\\'))) ? "newer version" : "new file") + ", from " + from + ")");
+                    }
+                };
+                fill();
+                f.Controls.Add(lb); y += 182;
+                tips.SetToolTip(lb, "Double-click a file to open its download page.");
+                lb.DoubleClick += delegate { if (lb.SelectedIndex >= 0 && lb.SelectedIndex < outdated.Count) Open(DownloadUrl(outdated[lb.SelectedIndex])); };
+                Button dl = B(f, "Download", 24, y, 140, 36, false); dl.BackColor = Selected; dl.ForeColor = Color.White; dl.FlatAppearance.BorderColor = Selected;
+                tips.SetToolTip(dl, "Opens the download page of every file in the list (GitHub for small files, MediaFire for big maps).");
+                dl.Click += delegate
+                {
+                    List<string> urls = new List<string>();
+                    foreach (string o in outdated) { string u = DownloadUrl(o); if (!urls.Contains(u)) urls.Add(u); }
+                    foreach (string u in urls) Open(u);
+                };
+                Button fold = B(f, "Open SPV3 Folder", 172, y, 170, 36, false); fold.Click += delegate { Open(app); };
+                Button again = B(f, "Check Again", 350, y, 130, 36, false);
+                again.Click += delegate
+                {
+                    Cursor = Cursors.WaitCursor; f.Cursor = Cursors.WaitCursor;
+                    ShowOutdated(FindOutdated());
+                    f.Cursor = Cursors.Default; Cursor = Cursors.Default;
+                    fill();
+                    if (outdated.Count == 0) { MessageBox.Show(f, "All your SPV3 files are up to date.", "SPV3.4"); f.Close(); }
+                };
+                Button close = B(f, "Close", 616 - 110, y, 110, 36, false); close.DialogResult = DialogResult.Cancel; f.CancelButton = close;
+                f.ShowDialog(this);
+            }
+        }
+
         // ---- Community
         void BuildCommunity()
         {
             Panel p = Page("Community");
             int x1 = 56, x2 = 56 + ColW + ColGap, x3 = 56 + 2 * (ColW + ColGap);
             Heading(p, "SPV3", x1, 26);
-            int y = LinkList(p, x1, 74, new string[] { "Subreddit|reddit.com/r/halospv3|https://www.reddit.com/r/halospv3", "Discord|link not set yet|", "Wikia|link not set yet|", "Twitter|link not set yet|" });
+            int y = LinkList(p, x1, 74, new string[] { "Subreddit|reddit.com/r/halospv3|https://www.reddit.com/r/halospv3", "Discord|discord.gg/B3DHXpm|https://discord.gg/B3DHXpm",
+                "Wiki|halo-spv3.fandom.com|https://halo-spv3.fandom.com/wiki/Halo_SPV3_Wiki", "X (Twitter)|@halo_legacies|https://x.com/halo_legacies" });
             Heading(p, "Documents", x1, y + 20);
             List<string> docs = new List<string>();
             string[,] pdfs = { { "Readme", "readme.pdf" }, { "Changelog", "changelog.pdf" }, { "Credits", "credits.pdf" }, { "SPV3.3 Credits", "SPV3.3 Credits.pdf" } };
@@ -1295,9 +1984,12 @@ namespace Spv3Launcher
             }
             LinkList(p, x1, y + 68, docs.ToArray());
             Heading(p, "Halo Legacies", x2, 26);
-            LinkList(p, x2, 74, new string[] { "Blog|halo-legacies.blogspot.com|https://halo-legacies.blogspot.com", "Instagram|link not set yet|", "Bluesky|link not set yet|", "Threads|link not set yet|", "TikTok|link not set yet|" });
+            LinkList(p, x2, 74, new string[] { "Blog|halo-legacies.blogspot.com|https://halo-legacies.blogspot.com", "Instagram|@halo_legacies|https://www.instagram.com/halo_legacies",
+                "Bluesky|@halo-legacies.bsky.social|https://bsky.app/profile/halo-legacies.bsky.social", "Threads|@halo_legacies|https://www.threads.com/@halo_legacies" });
             Heading(p, "Associated Projects", x3, 26);
-            y = LinkList(p, x3, 74, new string[] { "SOI7's MCC projects|names and links not set yet|" });
+            y = LinkList(p, x3, 74, new string[] { "Recreation|by SOI|https://steamcommunity.com/sharedfiles/filedetails/?id=3402885215",
+                "Halo 4 Genesong Cut|by SOI|https://steamcommunity.com/sharedfiles/filedetails/?id=3148457676",
+                "SOI's Singleplayer Adventure V3|by SOI|https://steamcommunity.com/sharedfiles/filedetails/?id=2906165512" });
             Heading(p, "Source Code", x3, y + 20);
             LinkList(p, x3, y + 68, new string[] { "SPV3 on GitHub|link not set yet|" });
             Panel bar = BottomBar(p);
@@ -1347,7 +2039,8 @@ namespace Spv3Launcher
                     "SPV3.4 - starting in full screen", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
                 borderless = false;
             }
-            Size want = ChosenResolution(), screen = Display.Native();
+            Display.Monitor mon = ChosenMonitor();
+            Size want = ChosenResolution(), screen = mon.Bounds.Size;
             if (windowed && (want.Width >= screen.Width || want.Height >= screen.Height))
             {
                 DialogResult r = MessageBox.Show(this,
@@ -1374,6 +2067,7 @@ namespace Spv3Launcher
                 if (set.On("devmode")) a.Append("-devmode ");
                 if (windowed || borderless) a.Append("-window ");
                 a.Append("-vidmode " + s.Width + "," + s.Height + " ");
+                if (mon.Number > 1) a.Append("-adapter " + mon.Number + " ");      // Halo counts screens from 1
                 a.Append("-path \"" + ProfileDir + "\" ");
 
                 docsBefore = Directory.Exists(Checks.DocumentsHalo());
@@ -1384,6 +2078,9 @@ namespace Spv3Launcher
                 if (borderless) psi.EnvironmentVariables["SPV3_BORDERLESS"] = "1";
                 Process proc = Process.Start(psi);
                 lastArgs = psi.Arguments;
+                // borderless below the screen's size: the frameless window is stretched to fill the screen (Direct3D scales the
+                // picture to the window); on another screen the window is moved there
+                if ((windowed || borderless) && (!mon.Primary || (borderless && s != mon.Bounds.Size))) MoveGameWindow(proc, mon, borderless, s);
                 playNote.Text = "The game is running. A test report is written when it closes.";
                 proc.EnableRaisingEvents = true;
                 proc.Exited += delegate
@@ -1400,6 +2097,40 @@ namespace Spv3Launcher
             }
         }
         string lastArgs = "(game not started yet in this session)";
+
+        // Halo puts its window in the middle of the main screen. For Windowed / Borderless on another screen, move it there
+        // once it appears (borderless: fill that screen; windowed: centred on it).
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr wnd, IntPtr after, int x, int y, int w, int h, uint flags);
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr wnd, out RECT r);
+        [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr ctx);
+        [StructLayout(LayoutKind.Sequential)] struct RECT { public int Left, Top, Right, Bottom; }
+        void MoveGameWindow(Process proc, Display.Monitor mon, bool borderless, Size size)
+        {
+            System.Threading.Thread t = new System.Threading.Thread(delegate ()
+            {
+                try { SetThreadDpiAwarenessContext(new IntPtr(-4)); } catch { }       // real pixels (Windows 10 and later)
+                for (int i = 0; i < 300; i++)
+                {
+                    System.Threading.Thread.Sleep(200);
+                    try
+                    {
+                        proc.Refresh();
+                        if (proc.HasExited) return;
+                        IntPtr w = proc.MainWindowHandle;
+                        if (w == IntPtr.Zero) continue;
+                        RECT r; GetWindowRect(w, out r);
+                        int ww = r.Right - r.Left, wh = r.Bottom - r.Top;
+                        if (ww <= 0 || wh <= 0) continue;
+                        Rectangle b = mon.Bounds;
+                        if (borderless) SetWindowPos(w, IntPtr.Zero, b.X, b.Y, b.Width, b.Height, 0x0004 | 0x0010);
+                        else SetWindowPos(w, IntPtr.Zero, b.X + Math.Max(0, (b.Width - ww) / 2), b.Y + Math.Max(0, (b.Height - wh) / 2), 0, 0, 0x0001 | 0x0004 | 0x0010);
+                        return;
+                    }
+                    catch { }
+                }
+            });
+            t.IsBackground = true; t.Start();
+        }
 
         // ---- player profile: on a first run, give the player the ready-made "SPV3" profile (SPV3 controller layout on all
         // four gamepad slots, made from the old SPV3 loader's preset) and point the game at it. A profile the player already
@@ -1491,6 +2222,7 @@ namespace Spv3Launcher
             StringBuilder r = new StringBuilder();
             r.AppendLine("SPV3.4 launcher test report - " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
             r.AppendLine("Launcher version: " + Version);
+            r.AppendLine("News and updates: " + (set.On("check_news") ? newsNote : "turned off") + (outdated.Count > 0 ? " (" + string.Join(", ", outdated.ToArray()) + ")" : ""));
             r.AppendLine();
             r.AppendLine("== This PC");
             r.AppendLine("Windows: " + Environment.OSVersion.VersionString + (Environment.Is64BitOperatingSystem ? " (64-bit)" : " (32-bit)"));
@@ -1498,6 +2230,8 @@ namespace Spv3Launcher
             r.AppendLine("Graphics: " + Checks.Gpus());
             Size n = Display.Native();
             r.AppendLine("Screen: " + n.Width + " x " + n.Height);
+            foreach (Display.Monitor m in Display.Monitors()) r.AppendLine("  " + m.Label + " at " + m.Bounds.X + "," + m.Bounds.Y + " (" + m.Name + ", " + m.Device + ")");
+            r.AppendLine("Chosen: Display " + set.Get("display") + ", resolution " + set.Get("resolution") + (set.Get("resolution") == "Custom" ? " " + set.Get("res_w") + " x " + set.Get("res_h") : "") + ", interpolation " + set.Get("interp_level"));
             r.AppendLine("Game folder: " + app);
             r.AppendLine();
             r.AppendLine("== Game files");
@@ -1518,6 +2252,7 @@ namespace Spv3Launcher
             r.AppendLine("ProgramData\\Kornner Studios: " + (pdNow ? "EXISTS" : "does not exist") + (started != DateTime.MinValue ? " (before this run: " + (programDataBefore ? "existed" : "did not exist") + ")" : ""));
             r.AppendLine("Halo CE registry entry: " + Checks.HaloCeRegistry());
             r.AppendLine("Windows GPU preference for haloce.exe: " + Game.ReadGpuPreference(Exe));
+            r.AppendLine("Linux / Steam Deck: " + (Checks.WineVersion() ?? "no (Windows)") + ", WINEDLLOVERRIDES=" + (Environment.GetEnvironmentVariable("WINEDLLOVERRIDES") ?? "(not set)"));
             string mcc = Checks.FindMcc();
             r.AppendLine("MCC: " + (mcc == null ? "not found" : mcc));
             r.AppendLine();
