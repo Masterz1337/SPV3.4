@@ -906,7 +906,7 @@ namespace Spv3Launcher
         static readonly Font RowFont = new Font("Segoe UI", 10f);
         static readonly Color Line = Color.FromArgb(0x33, 0x41, 0x4A), Ink = Color.FromArgb(0xE6, 0xEA, 0xEC), Muted = Color.FromArgb(0x9A, 0xA6, 0xAD);
         static readonly Color Accent = Color.FromArgb(0xF2, 0xA3, 0x3A), AccentInk = Color.FromArgb(0x1A, 0x12, 0x06), Good = Color.FromArgb(0x5B, 0xC4, 0x89), Bad = Color.FromArgb(0xE8, 0x7C, 0x6A);
-        const string Version = "0.25 test build";
+        const string Version = "0.25.1 test build";
 
         readonly string app = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
         readonly Settings set;
@@ -1003,7 +1003,11 @@ namespace Spv3Launcher
             Show("Home");
             RefreshStatus();
             HideGameExe();
-            Shown += delegate { if (!Checks.HaloCeInstalled()) AskForHaloCe(); };
+            Shown += delegate
+            {
+                if (set.On("check_news")) CheckNews();
+                if (!Checks.HaloCeInstalled()) AskForHaloCe();
+            };
             FormClosing += delegate { if (pages.ContainsKey("Settings") && pages["Settings"].Visible) SaveSettings(); };
             StartPadNavigation();
         }
@@ -1280,7 +1284,7 @@ namespace Spv3Launcher
             updateChip.TextAlign = ContentAlignment.MiddleCenter; updateChip.Cursor = Cursors.Hand; updateChip.Visible = false;
             updateChip.Click += delegate { ShowUpdate(); };
             p.Controls.Add(updateChip);
-            if (set.On("check_news")) CheckNews();
+            // the check starts once the window is open (CheckNews in Shown): its answer has to be handed back to the window
 
             // status chips, bottom right (also drawn by ArtPanel)
             filesStatus = L(p, "", 0, 780 - 56, 10f, Ink, false);
@@ -1809,18 +1813,27 @@ namespace Spv3Launcher
                         text = wc.DownloadString(NewsUrl + "?t=" + DateTime.UtcNow.Ticks);
                     }
                 }
-                catch (Exception e) { err = e.Message; }
-                try { BeginInvoke((MethodInvoker)delegate { NewsArrived(text, err); }); } catch { }
+                catch (Exception e) { err = e.GetType().Name + ": " + e.Message + (e.InnerException != null ? " (" + e.InnerException.Message + ")" : ""); }
+                for (int i = 0; i < 100 && !IsHandleCreated; i++) System.Threading.Thread.Sleep(100);
+                try
+                {
+                    BeginInvoke((MethodInvoker)delegate
+                    {
+                        try { NewsArrived(text, err); }
+                        catch (Exception e) { newsLabel.Text = "No news right now."; newsNote = "error reading the news: " + e.Message; tips.SetToolTip(newsLabel, newsNote); }
+                    });
+                }
+                catch { }
             });
             t.IsBackground = true; t.Start();
         }
         static string Str(Dictionary<string, object> d, string k) { object o; return d != null && d.TryGetValue(k, out o) && o != null ? Convert.ToString(o) : ""; }
         void NewsArrived(string text, string err)
         {
-            if (text == null) { newsLabel.Text = "No news right now (couldn't reach GitHub)."; newsNote = "not reached: " + err; return; }
+            if (text == null) { newsLabel.Text = "No news right now (couldn't reach GitHub)."; newsNote = "not reached: " + err; tips.SetToolTip(newsLabel, newsNote); return; }
             Dictionary<string, object> d = null;
             try { d = new System.Web.Script.Serialization.JavaScriptSerializer().DeserializeObject(text) as Dictionary<string, object>; } catch { }
-            if (d == null) { newsLabel.Text = "No news right now."; newsNote = "news.json could not be read"; return; }
+            if (d == null) { newsLabel.Text = "No news right now."; newsNote = "news.json could not be read"; tips.SetToolTip(newsLabel, newsNote); return; }
             string msg = Str(d, "message");
             newsLabel.Text = msg.Length > 0 ? msg : "No news right now.";
             newsLink = Str(d, "message_link");
