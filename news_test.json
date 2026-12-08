@@ -1,6 +1,6 @@
 {
   "_about": "TEST CHANNEL. Only launchers with news_channel=test in spv3_launcher.ini read this file. Players read news.json.",
-  "message": "Welcome to SPV3.4! This is an early Beta. Join us on Discord: discord.gg/B3DHXpm. And for the love of god, please report bugs!",
+  "message": "Welcome to SPV3.4! This is an early Beta. Join us on Discord: discord.gg/B3DHXpm",
   "message_link": "",
   "latest_launcher": "",
   "update_page": "https://github.com/Masterz1337/SPV3.4/tree/main/updater_test",
