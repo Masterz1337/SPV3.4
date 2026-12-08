@@ -1,0 +1,1 @@
+SPV3.4 updater test: this file must NOT be installed (its fingerprint in news_test.json is wrong on purpose).
