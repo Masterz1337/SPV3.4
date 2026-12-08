@@ -1,13 +1,28 @@
 {
   "_about": "TEST CHANNEL. Only launchers with news_channel=test in spv3_launcher.ini read this file. Players read news.json.",
-  "message": "Updater test: the UPDATES bar below should offer 3 test files.",
+  "message": "Updater test 2: the UPDATES bar below should offer 1 file from MediaFire.",
   "message_link": "",
   "latest_launcher": "",
   "update_page": "https://github.com/Masterz1337/SPV3.4/tree/main/updater_test",
-  "update_notes": "Updater test files (plain text). bad_hash.txt is meant to fail its check.",
+  "update_notes": "MediaFire download test (plain text file).",
   "files": [
-    { "path": "_update_test/new_file.txt", "sha256": "358c3f2f1c5c44648c2727c1e639a433187910fb4ff59399c29a00243cb92f40", "size": 68, "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updater_test/new_file.txt" },
-    { "path": "_update_test/replace_me.txt", "sha256": "a1e8b1850c5eaae182c61d1bfe4a8b6a2bdc24f6eb50948bc2b118e0096d7db8", "size": 62, "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updater_test/replace_me.txt" },
-    { "path": "_update_test/bad_hash.txt", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "size": 111, "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updater_test/bad_hash.txt" }
+    {
+      "path": "_update_test/new_file.txt",
+      "sha256": "358c3f2f1c5c44648c2727c1e639a433187910fb4ff59399c29a00243cb92f40",
+      "size": 68,
+      "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updater_test/new_file.txt"
+    },
+    {
+      "path": "_update_test/replace_me.txt",
+      "sha256": "a1e8b1850c5eaae182c61d1bfe4a8b6a2bdc24f6eb50948bc2b118e0096d7db8",
+      "size": 62,
+      "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updater_test/replace_me.txt"
+    },
+    {
+      "path": "_update_test/mediafire_test.txt",
+      "sha256": "bc0318dc65872b6b195da6ddace68f81d406ec1e97dfee317cb6233f9dadfed6",
+      "size": 49,
+      "url": "https://www.mediafire.com/file_premium/zrpolcjkape6qof/mediafire_test.txt/file"
+    }
   ]
 }
