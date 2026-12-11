@@ -1,9 +1,35 @@
 {
   "_about": "Read by the SPV3.4 launcher when it opens (if 'Check for News and Updates' is on). message = the news bar text (message_link = what clicking it opens). files = path + SHA-256 of each released program file: files on a player's PC that differ are shown as an update to download from update_page and save into their SPV3 folder. latest_launcher = newest SPV3.4.exe version.",
-  "message": "Welcome to SPV3.4! This is an early Beta. Join us on Discord: discord.gg/B3DHXpm",
-  "message_link": "https://discord.gg/B3DHXpm",
+  "message": "New test maps for Dec 11 are available - see the UPDATES bar below.",
+  "message_link": "",
   "latest_launcher": "0.25",
   "update_page": "https://github.com/Masterz1337/SPV3.4/releases/latest",
-  "update_notes": "",
-  "files": []
+  "update_notes": "Dec 11 test build: the 18 campaign maps and the main menu (ui), rebuilt with the latest script and shader fixes.",
+  "files": [],
+  "packages": [
+    {
+      "name": "SPV3.4_maps_2026-12-11.zip", "url": "https://www.mediafire.com/file_premium/779kik6kr5kzhzx/SPV3.4_maps_2026-12-11.zip/file", "sha256": "249b8e42c78d844be7edea62856563e6234b80a651058fc9d3a21d0200923ba0", "size": 2803193366,
+      "files": [
+        { "path": "maps/spv3_lumoria_a.yelo", "sha256": "76e6e80a82c4a32fc937ba52157ad7786769ffeb2c34ea3934b65bca70668958", "size": 504741655 },
+        { "path": "maps/spv3_lumoria_b.yelo", "sha256": "ccc20fa0f5b5b2038fde7316752fc1c1fdf3c37f02f51c656607d5d3108ad4e8", "size": 519530121 },
+        { "path": "maps/spv3_lumoria_cd.yelo", "sha256": "7fa6cb7abd330b42db6bc18965093fb59e7c3f1c3a6cad1e4bc46130765fb2cd", "size": 531170132 },
+        { "path": "maps/spv3a05.yelo", "sha256": "715a9616c7aeaf9b2bcb4ee1a8703f90988066056ba5987926ec6e69621dd671", "size": 380580943 },
+        { "path": "maps/spv3a10.yelo", "sha256": "449443c2d6b080fb6395986ba6c15bb8a598885294e45f0f191ca4127c64c6c5", "size": 493466736 },
+        { "path": "maps/spv3a30.yelo", "sha256": "c892ccb0d21a01a54c54b0303416ea06537a8ae06611c7b6b2ce4e4592d936ba", "size": 338744106 },
+        { "path": "maps/spv3a50.yelo", "sha256": "99511b322c09f9dce3e7e285d129528e4e3099fbb3bb4a1e63ec338e9924032c", "size": 431587283 },
+        { "path": "maps/spv3b30.yelo", "sha256": "6099eb0c67f9e972655aabbad08cad5164aa6852f23348e4756b598d9577d5fe", "size": 317224664 },
+        { "path": "maps/spv3b30_evolved.yelo", "sha256": "6f8b71e4b41ab51aa0578a35124efd18584799209b7bf753ff32a4c25453c688", "size": 423209535 },
+        { "path": "maps/spv3b40.yelo", "sha256": "634b556aeff432796649a32cd87e13c38b4850e2876c7363477f13c6cb996c78", "size": 380481257 },
+        { "path": "maps/spv3c10.yelo", "sha256": "625ff408a2e708fc259b1d9b3b9bf94fad8854850808e4f9f9f3605ce66f39f0", "size": 349967966 },
+        { "path": "maps/spv3c20.yelo", "sha256": "5e6507554feef41041a06e726e86c53214e7171b5ed90b51a84b77c85f0de962", "size": 252108810 },
+        { "path": "maps/spv3c40.yelo", "sha256": "3af71d3d624a9de56f905b16539fb2250ae82dfd9e419a648381893ecabcdfaa", "size": 378858118 },
+        { "path": "maps/spv3d20.yelo", "sha256": "837cbda128e02c3621da8a5aa53fe55fd5d1a4b995845eac31183366d454a9e7", "size": 288809777 },
+        { "path": "maps/spv3d25.yelo", "sha256": "8602407b40d29d65b51af47092960c74ba0e603b81c124b7ffef8753b7c454ee", "size": 377980134 },
+        { "path": "maps/spv3d30.yelo", "sha256": "591a3d79e4b807ee424191b70db13896d3fbb495afef2b660dd3d7337eec290e", "size": 313611759 },
+        { "path": "maps/spv3d30_evolved.yelo", "sha256": "b76c727b7ead952b983e76bf19ecc91d37d97b21d6f416ee46092e155ae2e90b", "size": 401079556 },
+        { "path": "maps/spv3d40.yelo", "sha256": "64da3deed4b164eded69b3fdf723762c262599e90ca4b8a9ca254e03afa22580", "size": 541548530 },
+        { "path": "maps/ui.yelo", "sha256": "ffe553e2b25bfc278a6a234780bebba4d84b077fc1763bb2698339a9c96b62cc", "size": 553281607 }
+      ]
+    }
+  ]
 }
