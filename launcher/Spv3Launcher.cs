@@ -1,4 +1,4 @@
-// SPV3.4 launcher / configurator - test build 0.27.1 (0.27.1: warning when the FOV is set above the calculated value; 0.27: updates can come as zips ("packages" in news.json); 0.26.2: MediaFire direct (premium) links; 0.26.1: news_channel=test reads news_test.json; 0.26: updates bar under the news with manual or automatic install; 0.25.3: credits drop-down, "Twitter" link; 0.25: news and update notices from GitHub; 0.24: borderless at any resolution, community links; 0.23: hover help, display choice, Chimera interpolation levels, custom resolution, live FOV). First version Written by Claude, 2026-12-03.
+// SPV3.4 launcher / configurator - test build 0.27 (0.27: updates can come as zips ("packages" in news.json); 0.26.2: MediaFire direct (premium) links; 0.26.1: news_channel=test reads news_test.json; 0.26: updates bar under the news with manual or automatic install; 0.25.3: credits drop-down, "Twitter" link; 0.25: news and update notices from GitHub; 0.24: borderless at any resolution, community links; 0.23: hover help, display choice, Chimera interpolation levels, custom resolution, live FOV). First version Written by Claude, 2026-12-03.
 // One file, C# 5, builds with the .NET Framework compiler that ships with Windows (see _claude_spv3_launcher_build.bat in L3K).
 // Everything it writes stays inside its own folder (profile\, spv3_launcher.ini, SPV3_test_report.txt),
 // except one optional per-user Windows value for the "high-performance GPU" switch.
@@ -958,7 +958,7 @@ namespace Spv3Launcher
         static readonly Font RowFont = new Font("Segoe UI", 10f);
         static readonly Color Line = Color.FromArgb(0x33, 0x41, 0x4A), Ink = Color.FromArgb(0xE6, 0xEA, 0xEC), Muted = Color.FromArgb(0x9A, 0xA6, 0xAD);
         static readonly Color Accent = Color.FromArgb(0xF2, 0xA3, 0x3A), AccentInk = Color.FromArgb(0x1A, 0x12, 0x06), Good = Color.FromArgb(0x5B, 0xC4, 0x89), Bad = Color.FromArgb(0xE8, 0x7C, 0x6A);
-        const string Version = "0.27.1 test build";
+        const string Version = "0.27 test build";
 
         readonly string app = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
         readonly Settings set;
@@ -1449,7 +1449,7 @@ namespace Spv3Launcher
             mode.SelectedIndexChanged += delegate { UpdateCustom(); UpdateFov(); };
             UpdateCustom();
             fovAuto = C(p, "Automatic Field of View", x1, y, "fov_auto"); y += r;
-            fovAuto.CheckedChanged += delegate { UpdateFov(); FovWarning(); };
+            fovAuto.CheckedChanged += delegate { UpdateFov(); };
             Label fl = L(p, "Field of View", x1, y + 4, 10f, PageInk, false); fl.Font = RowFont;
             fovBox = new NumericUpDown(); fovBox.SetBounds(x1 + ColW - 84, y, 80, 28); fovBox.Minimum = 40; fovBox.Maximum = 150; fovBox.DecimalPlaces = 2; fovBox.Increment = 1;
             fovBox.BackColor = Color.White; fovBox.ForeColor = PageInk; fovBox.Font = RowFont; fovBox.BorderStyle = BorderStyle.FixedSingle;
@@ -1457,7 +1457,7 @@ namespace Spv3Launcher
             fovBox.ValueChanged += delegate
             {
                 if (fovUpdating) return;
-                set.Set("fov", fovBox.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)); UpdateFov(); FovWarning();
+                set.Set("fov", fovBox.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)); UpdateFov();
             };
             p.Controls.Add(fovBox); Hint(fl, "fov"); Hint(fovBox, "fov"); y += r;
             fovLabel = L(p, "", x1, y, 8.5f, PageMuted, false); y += 26;
@@ -1717,25 +1717,7 @@ namespace Spv3Launcher
             fovUpdating = false;
             fovLabel.Text = fovAuto.Checked
                 ? "Worked out for " + s.Width + " x " + s.Height + " on Display " + ChosenMonitor().Number
-                : FovTooHigh() ? "Above the calculated " + calc.ToString("0.00") + "\u00B0 - not recommended (point here)"
                 : "Automatic would be " + calc.ToString("0.00") + "\u00B0 for " + s.Width + " x " + s.Height;
-            fovLabel.ForeColor = FovTooHigh() ? Warn : PageMuted;
-            tips.SetToolTip(fovLabel, FovTooHigh() ? FovWarningText : "");
-        }
-        const string FovWarningText = "Due to the way Halo was designed, increasing your FOV beyond the calculated value to match the original Xbox can result in poorer aiming, control and an increase in enemy difficulty. It is recommended you play at the calculated FOV, as Bungie intended the game to be played at.";
-        bool fovWarned;   // shown once each time the FOV goes above the calculated value
-        bool FovTooHigh()
-        {
-            if (fovAuto == null || fovAuto.Checked) return false;
-            Size s = ChosenResolution();
-            return (double)ManualFov() > Game.CalculateFov(s.Width, s.Height) + 0.05;
-        }
-        void FovWarning()
-        {
-            if (!FovTooHigh()) { fovWarned = false; return; }
-            if (fovWarned) return;
-            fovWarned = true;
-            BeginInvoke((MethodInvoker)delegate { MessageBox.Show(this, FovWarningText, "SPV3.4 - Field of View", MessageBoxButtons.OK, MessageBoxIcon.Warning); });
         }
         // ---- Controller / keyboard navigation (Steam Deck). D-pad or left stick (or the arrow keys) move a highlight to the
         // nearest button, tick box or list in that direction; A (or Enter) presses it - on a list or number it opens it, the
