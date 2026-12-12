@@ -1,4 +1,4 @@
-// SPV3.4 launcher / configurator - test build 0.25 (news and update notices from GitHub; 0.24: borderless at any resolution, community links; 0.23: hover help, display choice, Chimera interpolation levels, custom resolution, live FOV). First version Written by Claude, 2026-12-03.
+// SPV3.4 launcher / configurator - test build 0.27.1 (0.27.1: warning when the FOV is set above the calculated value; 0.27: updates can come as zips ("packages" in news.json); 0.26.2: MediaFire direct (premium) links; 0.26.1: news_channel=test reads news_test.json; 0.26: updates bar under the news with manual or automatic install; 0.25.3: credits drop-down, "Twitter" link; 0.25: news and update notices from GitHub; 0.24: borderless at any resolution, community links; 0.23: hover help, display choice, Chimera interpolation levels, custom resolution, live FOV). First version Written by Claude, 2026-12-03.
 // One file, C# 5, builds with the .NET Framework compiler that ships with Windows (see _claude_spv3_launcher_build.bat in L3K).
 // Everything it writes stays inside its own folder (profile\, spv3_launcher.ini, SPV3_test_report.txt),
 // except one optional per-user Windows value for the "high-performance GPU" switch.
@@ -26,6 +26,52 @@ namespace Spv3Launcher
         }
     }
 
+    // ---------------------------------------------------------------- ragdoll body weights (Body Weights window; written to controls\spv3.4_extras.ini)
+    class BodyWeight
+    {
+        public string Key, Name, Words; public int Default;
+        BodyWeight(string key, string name, string words, int def) { Key = key; Name = name; Words = words; Default = def; }
+        // percent of the MCC Box3D mod's weight. Order matters: the extras DLL uses the first word found in a
+        // character's tag path, so "flood" comes before "elite" and "brute" (flood_elite, flood_brute).
+        public static readonly BodyWeight[] All = {
+            new BodyWeight("bw_flood", "Flood", "flood", 60),
+            new BodyWeight("bw_marine", "Marines & ODSTs", "marine", 90),
+            new BodyWeight("bw_crewman", "Crewmen", "crewman", 90),
+            new BodyWeight("bw_elite", "Elites", "elite", 42),
+            new BodyWeight("bw_brute", "Brutes", "brute", 42),
+            new BodyWeight("bw_jackal", "Jackals & Skirmishers", "jackal,skirmisher", 42),
+            new BodyWeight("bw_grunt", "Grunts", "grunt", 60),
+            new BodyWeight("bw_hunter", "Hunters", "hunter", 60),
+            new BodyWeight("bw_other", "Everyone else", "", 60) };
+        public const int Min = 20, Max = 200;
+        public static int Get(Settings s, BodyWeight w)
+        {
+            int n; if (!int.TryParse(s.Get(w.Key), out n)) n = w.Default;
+            return Math.Max(Min, Math.Min(Max, n));
+        }
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        static extern bool WritePrivateProfileStringW(string section, string key, string value, string file);
+        // [ragdoll] enabled / body_weight / body_mass_scale; the rest of the file (and its notes) is left as it is
+        public static void WriteExtrasIni(string app, Settings s)
+        {
+            string ini = Path.Combine(app, @"controls\spv3.4_extras.ini");
+            if (!File.Exists(ini)) return;
+            System.Globalization.CultureInfo inv = System.Globalization.CultureInfo.InvariantCulture;
+            BodyWeight other = All[All.Length - 1];
+            double baseW = Get(s, other) / 100.0;
+            StringBuilder scale = new StringBuilder();
+            foreach (BodyWeight w in All)
+            {
+                if (w.Words == "") continue;
+                string v = (Get(s, w) / 100.0 / baseW).ToString("0.###", inv);
+                foreach (string word in w.Words.Split(',')) { if (scale.Length > 0) scale.Append(','); scale.Append(word + "=" + v); }
+            }
+            WritePrivateProfileStringW("ragdoll", "enabled", s.On("ragdoll") ? "1" : "0", ini);
+            WritePrivateProfileStringW("ragdoll", "body_weight", baseW.ToString("0.###", inv), ini);
+            WritePrivateProfileStringW("ragdoll", "body_mass_scale", scale.ToString(), ini);
+        }
+    }
+
     // ---------------------------------------------------------------- settings (spv3_launcher.ini beside the exe)
     class Settings
     {
@@ -42,6 +88,8 @@ namespace Spv3Launcher
             Def("motion_blur", "Low"); Def("mxao", "Low"); Def("dof", "Low");
             Def("bloom", "1"); Def("lens_dirt", "1"); Def("volumetric", "1"); Def("antialiasing", "0"); Def("hud_visor", "1");
             Def("film_grain", "1"); Def("ssr", "0"); Def("deband", "1"); Def("adaptive_hdr", "1");
+            Def("ragdoll", "1");
+            foreach (BodyWeight w in BodyWeight.All) Def(w.Key, w.Default.ToString());
             if (File.Exists(path))
             {
                 foreach (string line in File.ReadAllLines(path))
@@ -830,6 +878,7 @@ namespace Spv3Launcher
     class ArtPanel : Panel
     {
         readonly Image art;
+        public bool UpdateWaiting;
         public ArtPanel(Image art)
         {
             this.art = art;
@@ -860,7 +909,10 @@ namespace Spv3Launcher
             // news bar: white NEWS tag, translucent blue bar
             int ny = 76, nx = menuW + 30;
             using (var bar = new SolidBrush(Color.FromArgb(210, 42, 93, 143))) g.FillRectangle(bar, nx, ny, Width - nx - 30, 36);
-            using (var tag = new SolidBrush(Color.FromArgb(0xF4, 0xF6, 0xF9))) g.FillRectangle(tag, nx, ny, 72, 36);
+            using (var tag = new SolidBrush(Color.FromArgb(0xF4, 0xF6, 0xF9))) g.FillRectangle(tag, nx, ny, 100, 36);
+            // updates bar under it: same look, amber tag while an update is waiting
+            using (var bar = new SolidBrush(Color.FromArgb(210, 42, 93, 143))) g.FillRectangle(bar, nx, ny + 44, Width - nx - 30, 36);
+            using (var tag = new SolidBrush(UpdateWaiting ? Color.FromArgb(0xF2, 0xA3, 0x3A) : Color.FromArgb(0xF4, 0xF6, 0xF9))) g.FillRectangle(tag, nx, ny + 44, 100, 36);
             // status strip behind the game-files line
             using (var chip = new SolidBrush(Color.FromArgb(185, 10, 20, 36))) g.FillRectangle(chip, nx, Height - 66, Width - nx - 30, 40);
         }
@@ -906,7 +958,7 @@ namespace Spv3Launcher
         static readonly Font RowFont = new Font("Segoe UI", 10f);
         static readonly Color Line = Color.FromArgb(0x33, 0x41, 0x4A), Ink = Color.FromArgb(0xE6, 0xEA, 0xEC), Muted = Color.FromArgb(0x9A, 0xA6, 0xAD);
         static readonly Color Accent = Color.FromArgb(0xF2, 0xA3, 0x3A), AccentInk = Color.FromArgb(0x1A, 0x12, 0x06), Good = Color.FromArgb(0x5B, 0xC4, 0x89), Bad = Color.FromArgb(0xE8, 0x7C, 0x6A);
-        const string Version = "0.25.2 test build";
+        const string Version = "0.27.1 test build";
 
         readonly string app = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
         readonly Settings set;
@@ -924,6 +976,9 @@ namespace Spv3Launcher
 
         // ---- hover help: what each option does (shown as a tip and along the bottom bar; also when picked with a controller)
         static readonly Dictionary<string, string> Help = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
+            { "update_manual", "Lists the updated files and where each one goes, and opens their download pages (GitHub or MediaFire) so you can save them into your SPV3 folder yourself." },
+            { "update_auto", "Shows every file that will be downloaded and where it will be installed in your SPV3 folder, then downloads, checks and installs them for you. Files it replaces are kept in _update_backup." },
+            { "Credits", "Pick which credits to read: the original SPV3 credits, the SPV3.3 credits or the SPV3.4 credits (each opens as a PDF)." },
             { "display", "Which screen SPV3 runs on. In Windowed and Borderless mode the game window is moved onto this screen." },
             { "resolution", "The size SPV3 draws the game at. Native uses the chosen screen's own resolution (the sharpest). Custom lets you type any size below. In Borderless mode a lower resolution is stretched to fill the screen (faster, but softer)." },
             { "custom_res", "Width and height for a Custom resolution. In Full Screen your screen must support the size; in Windowed mode it must be smaller than the screen." },
@@ -957,6 +1012,8 @@ namespace Spv3Launcher
             { "interp_level", "Frame interpolation (Chimera): Halo's game runs at 30 ticks a second; interpolation fills in the frames in between so motion looks smooth at 60 FPS and above. Higher levels are smoother but more demanding. 8 is SPV3's default; Off shows Halo's original 30-tick motion." },
             { "anisotropic", "Keeps textures sharp when you see them at an angle, like floors stretching into the distance." },
             { "cinema_bars", "Shows black bars at the top and bottom of the screen during cutscenes." },
+            { "ragdoll", "Dead characters go limp with real physics (ragdolls) instead of playing a death animation, and explosions throw bodies around. Untick to use Halo's original death animations. Uses some extra CPU." },
+            { "body_weights", "Choose how heavy dead bodies are for each kind of character. Lighter bodies flop more and are thrown further by explosions." },
             { "attract", "Plays the SPV3 intro video when the game starts." },
             { "console", "Lets you open Halo's developer console with the ~ key." },
             { "devmode", "Starts Halo in developer mode, which allows developer commands in the console." },
@@ -1005,6 +1062,7 @@ namespace Spv3Launcher
             HideGameExe();
             Shown += delegate
             {
+                try { string old = Path.Combine(app, "SPV3.4.exe.old"); if (File.Exists(old)) File.Delete(old); } catch { }   // left by an automatic update
                 if (set.On("check_news")) CheckNews();
                 if (!Checks.HaloCeInstalled()) AskForHaloCe();
             };
@@ -1209,6 +1267,43 @@ namespace Spv3Launcher
             try { Process.Start(url); } catch (Exception e) { MessageBox.Show("Could not open " + url + "\n" + e.Message, "SPV3.4"); }
         }
 
+        // Credits: one link that drops down a list of the credits PDFs in the SPV3 folder (a missing one is greyed out)
+        const string CreditsMenuKey = "menu:credits";
+        static readonly string[,] CreditsPdfs = { { "SPV3 Credits", "credits.pdf" }, { "SPV3.3 Credits", "SPV3.3 Credits.pdf" }, { "SPV3.4 Credits", "SPV3.4 Credits.pdf" } };
+        ContextMenuStrip creditsMenu;
+        void ShowCreditsMenu(Control anchor)
+        {
+            if (creditsMenu != null) creditsMenu.Dispose();
+            creditsMenu = new ContextMenuStrip();
+            creditsMenu.Font = new Font("Segoe UI", 11f);
+            creditsMenu.ShowImageMargin = false;
+            for (int i = 0; i < CreditsPdfs.GetLength(0); i++)
+            {
+                string f = Path.Combine(app, CreditsPdfs[i, 1]);
+                bool there = File.Exists(f);
+                ToolStripMenuItem it = new ToolStripMenuItem(CreditsPdfs[i, 0] + (there ? "" : "  (not added yet)"));
+                it.Enabled = there;
+                it.Padding = new Padding(6, 4, 6, 4);
+                it.Click += delegate { Open(f); };
+                creditsMenu.Items.Add(it);
+            }
+            creditsMenu.Show(anchor, new Point(0, anchor.Height + 2));
+            foreach (ToolStripItem it in creditsMenu.Items) if (it.Enabled) { it.Select(); break; }
+        }
+        // a controller moves through the open credits list: up / down, A opens, B closes
+        bool CreditsMenuInput(int one)
+        {
+            if (creditsMenu == null || creditsMenu.IsDisposed || !creditsMenu.Visible) return false;
+            List<ToolStripItem> on = new List<ToolStripItem>();
+            foreach (ToolStripItem it in creditsMenu.Items) if (it.Enabled) on.Add(it);
+            int cur = -1; for (int i = 0; i < on.Count; i++) if (on[i].Selected) cur = i;
+            if (one == PadB) creditsMenu.Close();
+            else if (one == PadA) { if (cur >= 0) { ToolStripItem it = on[cur]; creditsMenu.Close(); it.PerformClick(); } }
+            else if (on.Count > 0 && (one == PadUp || one == PadDown))
+                on[Math.Max(0, Math.Min(on.Count - 1, cur < 0 ? 0 : cur + (one == PadUp ? -1 : 1)))].Select();
+            return true;
+        }
+
         // ---- Home: the blue menu on the left, the SPV3 art on the right with links along the top and the news bar
         void BuildNav() { }
         void BuildHome()
@@ -1248,16 +1343,17 @@ namespace Spv3Launcher
             int x = 1120 - 30;
             List<string[]> links = new List<string[]>();
             links.Add(new string[] { "Reddit", "https://www.reddit.com/r/halospv3" });
-            links.Add(new string[] { "X", "https://x.com/halo_legacies" });
+            links.Add(new string[] { "Twitter", "https://x.com/halo_legacies" });
             links.Add(new string[] { "Discord", "https://discord.gg/B3DHXpm" });
             links.Add(new string[] { "Wiki", "https://halo-spv3.fandom.com/wiki/Halo_SPV3_Wiki" });
             links.Add(new string[] { "|", null });
-            string[,] pdfs = { { "Readme", "readme.pdf" }, { "Changelog", "changelog.pdf" }, { "Credits", "credits.pdf" }, { "SPV3.3 Credits", "SPV3.3 Credits.pdf" } };
+            string[,] pdfs = { { "Readme", "readme.pdf" }, { "Changelog", "changelog.pdf" } };
             for (int i = 0; i < pdfs.GetLength(0); i++)
             {
                 string f = Path.Combine(app, pdfs[i, 1]);
                 links.Add(new string[] { pdfs[i, 0], File.Exists(f) ? f : "" });
             }
+            links.Add(new string[] { "Credits \u25BE", CreditsMenuKey });
             Font lf = new Font("Segoe UI", 13f);
             for (int i = links.Count - 1; i >= 0; i--)
             {
@@ -1270,20 +1366,31 @@ namespace Spv3Launcher
                     l.Cursor = Cursors.Hand;
                     l.MouseEnter += delegate { l.ForeColor = Color.White; };
                     l.MouseLeave += delegate { l.ForeColor = LinkInk; };
-                    l.Click += delegate { Open(url); };
+                    if (url == CreditsMenuKey) { Hint(l, "Credits"); l.Click += delegate { ShowCreditsMenu(l); }; }
+                    else l.Click += delegate { Open(url); };
                 }
             }
 
             // news bar (the bar itself is drawn by ArtPanel)
             Label tag = L(p, "NEWS", MenuW + 30 + 12, NewsY + 6, 13f, NewsTag, false);
-            newsLabel = L(p, "", MenuW + 30 + 84, NewsY + 9, 10.5f, Color.White, false);
-            newsLabel.AutoSize = false; newsLabel.SetBounds(MenuW + 30 + 84, NewsY + 4, 1120 - 30 - (MenuW + 30 + 84) - 8, 28); newsLabel.TextAlign = ContentAlignment.MiddleLeft;
+            newsLabel = L(p, "", MenuW + 30 + 112, NewsY + 9, 10.5f, Color.White, false);
+            newsLabel.AutoSize = false; newsLabel.SetBounds(MenuW + 30 + 112, NewsY + 4, 1120 - 30 - (MenuW + 30 + 112) - 8, 28); newsLabel.TextAlign = ContentAlignment.MiddleLeft;
             newsLabel.Text = set.On("check_news") ? "Checking for news..." : "News is turned off (Settings > Advanced).";
-            updateChip = new Label(); updateChip.AutoSize = false; updateChip.SetBounds(MenuW + 30, NewsY + 44, 420, 30);
-            updateChip.BackColor = Accent; updateChip.ForeColor = AccentInk; updateChip.Font = new Font("Segoe UI Semibold", 10f);
-            updateChip.TextAlign = ContentAlignment.MiddleCenter; updateChip.Cursor = Cursors.Hand; updateChip.Visible = false;
-            updateChip.Click += delegate { ShowUpdate(); };
-            p.Controls.Add(updateChip);
+            // updates bar: what the check found, and (when files are waiting) the two ways to install them
+            artPanel = p as ArtPanel;
+            updatesTag = L(p, "UPDATES", MenuW + 30 + 12, NewsY + 44 + 6, 13f, NewsTag, false);
+            updatesLabel = L(p, "", MenuW + 30 + 112, NewsY + 44 + 9, 10.5f, Color.White, false);
+            updatesLabel.AutoSize = false; updatesLabel.TextAlign = ContentAlignment.MiddleLeft;
+            int autoX = 1120 - 30 - 4 - 176, manualX = autoX - 6 - 206;
+            updatesLabel.SetBounds(MenuW + 30 + 112, NewsY + 44 + 4, manualX - 8 - (MenuW + 30 + 112), 28);
+            updatesLabel.Text = set.On("check_news") ? "Checking for updates..." : "Update checks are turned off (Settings > Advanced).";
+            manualBtn = B(p, "Review / install manually", manualX, NewsY + 44 + 4, 206, 28, false); manualBtn.Font = new Font("Segoe UI", 9.5f);
+            autoBtn = B(p, "Install automatically", autoX, NewsY + 44 + 4, 176, 28, false); autoBtn.Font = new Font("Segoe UI Semibold", 9.5f);
+            autoBtn.BackColor = Accent; autoBtn.ForeColor = AccentInk; autoBtn.FlatAppearance.BorderColor = Accent; autoBtn.FlatAppearance.MouseOverBackColor = Color.FromArgb(0xF7, 0xB9, 0x5E);
+            Hint(manualBtn, "update_manual"); Hint(autoBtn, "update_auto");
+            manualBtn.Click += delegate { ShowUpdate(); };
+            autoBtn.Click += delegate { ShowAutoInstall(); };
+            manualBtn.Visible = autoBtn.Visible = false;
             // the check starts once the window is open (CheckNews in Shown): its answer has to be handed back to the window
 
             // status chips, bottom right (also drawn by ArtPanel)
@@ -1342,7 +1449,7 @@ namespace Spv3Launcher
             mode.SelectedIndexChanged += delegate { UpdateCustom(); UpdateFov(); };
             UpdateCustom();
             fovAuto = C(p, "Automatic Field of View", x1, y, "fov_auto"); y += r;
-            fovAuto.CheckedChanged += delegate { UpdateFov(); };
+            fovAuto.CheckedChanged += delegate { UpdateFov(); FovWarning(); };
             Label fl = L(p, "Field of View", x1, y + 4, 10f, PageInk, false); fl.Font = RowFont;
             fovBox = new NumericUpDown(); fovBox.SetBounds(x1 + ColW - 84, y, 80, 28); fovBox.Minimum = 40; fovBox.Maximum = 150; fovBox.DecimalPlaces = 2; fovBox.Increment = 1;
             fovBox.BackColor = Color.White; fovBox.ForeColor = PageInk; fovBox.Font = RowFont; fovBox.BorderStyle = BorderStyle.FixedSingle;
@@ -1350,7 +1457,7 @@ namespace Spv3Launcher
             fovBox.ValueChanged += delegate
             {
                 if (fovUpdating) return;
-                set.Set("fov", fovBox.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)); UpdateFov();
+                set.Set("fov", fovBox.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)); UpdateFov(); FovWarning();
             };
             p.Controls.Add(fovBox); Hint(fl, "fov"); Hint(fovBox, "fov"); y += r;
             fovLabel = L(p, "", x1, y, 8.5f, PageMuted, false); y += 26;
@@ -1406,6 +1513,11 @@ namespace Spv3Launcher
             Opt(C(p, "Anisotropic Filtering", x3, y, "anisotropic"), "anisotropic"); y += r;
             Rule(p, x3, y + 6); y += 18;
             C(p, "Cinematic Bars", x3, y, "cinema_bars"); y += r;
+            Rule(p, x3, y + 6); y += 18;
+            C(p, "Ragdolls & Physics", x3, y, "ragdoll"); y += 26;
+            Label bwLink = L(p, "Body weights...", x3, y, 8.5f, PageMuted, false);
+            bwLink.Cursor = Cursors.Hand; bwLink.Font = new Font("Segoe UI", 8.5f, FontStyle.Underline); bwLink.Click += delegate { ShowBodyWeights(); }; Hint(bwLink, "body_weights");
+            y += 26;
             Para(p, "Saves and settings are kept in the \"profile\" folder beside this program, not in Documents.", x3, y + 16, ColW, 40, PageMuted).Font = new Font("Segoe UI", 8.5f);
 
             Panel bar = BottomBar(p);
@@ -1436,6 +1548,40 @@ namespace Spv3Launcher
                 Button folder = B(f, "Open the SPV3 Folder", 40, y, ColW, 34, false); y += 50; Hint(folder, "folder");
                 folder.Click += delegate { Open(app); };
                 Button ok = B(f, "Close", 40 + ColW - 110, y, 110, 34, false); ok.DialogResult = DialogResult.OK; f.AcceptButton = ok; f.CancelButton = ok;
+                f.ShowDialog(this);
+            }
+        }
+        // ragdoll body weight per kind of character, with Reset to Default
+        void ShowBodyWeights()
+        {
+            BodyWeight[] all = BodyWeight.All;
+            int rowH = 40, top0 = 104, w0 = 600;
+            using (Form f = new Form())
+            {
+                f.Text = "SPV3.4 - Body weights"; f.Icon = Icon; f.ClientSize = new Size(w0, top0 + all.Length * rowH + 70);
+                f.FormBorderStyle = FormBorderStyle.FixedDialog; f.MaximizeBox = false; f.MinimizeBox = false;
+                f.StartPosition = FormStartPosition.CenterParent; f.BackColor = PageColor; f.Font = Font;
+                L(f, "Body weights", 24, 18, 15f, PageHead, true);
+                Para(f, "How heavy dead bodies are when Ragdolls & Physics is on. 100% is the weight of the Halo Box3D physics addition; lower is lighter: bodies flop more and explosions throw them further.", 24, 52, w0 - 48, 44, PageMuted);
+                TrackBar[] bars = new TrackBar[all.Length];
+                for (int i = 0; i < all.Length; i++)
+                {
+                    BodyWeight w = all[i];
+                    int y = top0 + i * rowH;
+                    Label name = L(f, w.Name, 24, y + 6, 10f, PageInk, false); name.Font = RowFont;
+                    Label val = L(f, "", w0 - 24 - 56, y + 6, 10f, PageInk, true); val.AutoSize = false; val.SetBounds(w0 - 24 - 56, y + 6, 56, 24); val.TextAlign = ContentAlignment.TopRight;
+                    TrackBar tb = new TrackBar();
+                    tb.Minimum = BodyWeight.Min; tb.Maximum = BodyWeight.Max; tb.TickFrequency = 20; tb.SmallChange = 1; tb.LargeChange = 10;
+                    tb.AutoSize = false; tb.SetBounds(230, y, w0 - 230 - 24 - 64, 34); tb.BackColor = PageColor; tb.Cursor = Cursors.Hand;
+                    tb.Value = BodyWeight.Get(set, w);
+                    val.Text = tb.Value + "%";
+                    tb.ValueChanged += delegate { set.Set(w.Key, tb.Value.ToString()); val.Text = tb.Value + "%"; };
+                    f.Controls.Add(tb); bars[i] = tb;
+                }
+                int by = top0 + all.Length * rowH + 20;
+                Button reset = B(f, "Reset to Default", 24, by, 170, 34, false);
+                reset.Click += delegate { for (int i = 0; i < all.Length; i++) bars[i].Value = all[i].Default; };
+                Button ok = B(f, "Close", w0 - 24 - 110, by, 110, 34, false); ok.DialogResult = DialogResult.OK; f.AcceptButton = ok; f.CancelButton = ok;
                 f.ShowDialog(this);
             }
         }
@@ -1571,7 +1717,25 @@ namespace Spv3Launcher
             fovUpdating = false;
             fovLabel.Text = fovAuto.Checked
                 ? "Worked out for " + s.Width + " x " + s.Height + " on Display " + ChosenMonitor().Number
+                : FovTooHigh() ? "Above the calculated " + calc.ToString("0.00") + "\u00B0 - not recommended (point here)"
                 : "Automatic would be " + calc.ToString("0.00") + "\u00B0 for " + s.Width + " x " + s.Height;
+            fovLabel.ForeColor = FovTooHigh() ? Warn : PageMuted;
+            tips.SetToolTip(fovLabel, FovTooHigh() ? FovWarningText : "");
+        }
+        const string FovWarningText = "Due to the way Halo was designed, increasing your FOV beyond the calculated value to match the original Xbox can result in poorer aiming, control and an increase in enemy difficulty. It is recommended you play at the calculated FOV, as Bungie intended the game to be played at.";
+        bool fovWarned;   // shown once each time the FOV goes above the calculated value
+        bool FovTooHigh()
+        {
+            if (fovAuto == null || fovAuto.Checked) return false;
+            Size s = ChosenResolution();
+            return (double)ManualFov() > Game.CalculateFov(s.Width, s.Height) + 0.05;
+        }
+        void FovWarning()
+        {
+            if (!FovTooHigh()) { fovWarned = false; return; }
+            if (fovWarned) return;
+            fovWarned = true;
+            BeginInvoke((MethodInvoker)delegate { MessageBox.Show(this, FovWarningText, "SPV3.4 - Field of View", MessageBoxButtons.OK, MessageBoxIcon.Warning); });
         }
         // ---- Controller / keyboard navigation (Steam Deck). D-pad or left stick (or the arrow keys) move a highlight to the
         // nearest button, tick box or list in that direction; A (or Enter) presses it - on a list or number it opens it, the
@@ -1671,6 +1835,7 @@ namespace Spv3Launcher
         Rectangle NavRect(Control c) { return c.Parent.RectangleToScreen(c.Bounds); }
         bool NavInput(int one)
         {
+            if (CreditsMenuInput(one)) return true;
             Control root = NavRoot();
             if (navCur != null && (navCur.IsDisposed || !navCur.Visible || !IsInside(navCur, root))) NavReset();
             if (navEditing && navCur != null) { NavEdit(one); return true; }
@@ -1794,11 +1959,18 @@ namespace Spv3Launcher
         // folder themselves - the launcher never downloads or replaces anything. Nothing is sent but the request itself.
         // GitHub's file API gives the newest copy straight away; raw.githubusercontent.com (the fallback, e.g. when the API's
         // 60-an-hour limit is reached) can serve an older copy for up to 5 minutes after news.json is changed.
-        const string NewsApiUrl = "https://api.github.com/repos/Masterz1337/SPV3.4/contents/news.json?ref=main";
-        const string NewsUrl = "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/news.json";
-        Label newsLabel, updateChip;
+        // news_channel=test in spv3_launcher.ini reads news_test.json instead: a private channel for trying updates
+        // before they go to everyone (letters, digits and _ only; anything else means the normal news.json)
+        string NewsChannel { get { string c = (set.Get("news_channel") ?? "").Trim().ToLowerInvariant(); return Regex.IsMatch(c, "^[a-z0-9_]{1,20}$") && c != "main" ? c : ""; } }
+        string NewsFile { get { return NewsChannel.Length > 0 ? "news_" + NewsChannel + ".json" : "news.json"; } }
+        string NewsApiUrl { get { return "https://api.github.com/repos/Masterz1337/SPV3.4/contents/" + NewsFile + "?ref=main"; } }
+        string NewsUrl { get { return "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/" + NewsFile; } }
+        Label newsLabel, updatesLabel, updatesTag;
+        Button manualBtn, autoBtn;
+        ArtPanel artPanel;
         string newsLink = "", updatePage = "https://github.com/Masterz1337/SPV3.4/releases/latest", updateNotes = "", latestLauncher = "";
-        List<string[]> releaseFiles = new List<string[]>();          // { path, sha256, url (optional: where to download it), size }
+        List<string[]> releaseFiles = new List<string[]>();          // { path, sha256, url (optional: where to download it, or zip:<n>), size }
+        List<string[]> packages = new List<string[]>();              // zips: { name (file name), url, sha256, size }; their files are in releaseFiles with url zip:<n>
         List<string> outdated = new List<string>();
         void CheckNews()
         {
@@ -1848,12 +2020,12 @@ namespace Spv3Launcher
         static string Str(Dictionary<string, object> d, string k) { object o; return d != null && d.TryGetValue(k, out o) && o != null ? Convert.ToString(o) : ""; }
         void NewsArrived(string text, string err)
         {
-            if (text == null) { newsLabel.Text = "No news right now (couldn't reach GitHub)."; newsNote = "not reached: " + err; tips.SetToolTip(newsLabel, newsNote); return; }
+            if (text == null) { newsLabel.Text = "No news right now (couldn't reach GitHub)."; newsNote = "not reached: " + err; tips.SetToolTip(newsLabel, newsNote); updatesLabel.Text = "Couldn't check for updates (GitHub not reached)."; return; }
             Dictionary<string, object> d = null;
             try { d = new System.Web.Script.Serialization.JavaScriptSerializer().DeserializeObject(text) as Dictionary<string, object>; } catch { }
-            if (d == null) { newsLabel.Text = "No news right now."; newsNote = "news.json could not be read"; tips.SetToolTip(newsLabel, newsNote); return; }
+            if (d == null) { newsLabel.Text = "No news right now."; newsNote = "news.json could not be read"; tips.SetToolTip(newsLabel, newsNote); updatesLabel.Text = "Couldn't check for updates."; return; }
             string msg = Str(d, "message");
-            newsLabel.Text = msg.Length > 0 ? msg : "No news right now.";
+            newsLabel.Text = (NewsChannel.Length > 0 ? "[" + NewsChannel + " channel] " : "") + (msg.Length > 0 ? msg : "No news right now.");
             newsLink = Str(d, "message_link");
             if (newsLink.Length > 0) { newsLabel.Cursor = Cursors.Hand; newsLabel.Click += delegate { Open(newsLink); }; tips.SetToolTip(newsLabel, newsLink); }
             if (Str(d, "update_page").Length > 0) updatePage = Str(d, "update_page");
@@ -1866,6 +2038,26 @@ namespace Spv3Launcher
                 {
                     Dictionary<string, object> f = o as Dictionary<string, object>;
                     if (f != null && Str(f, "path").Length > 0) releaseFiles.Add(new string[] { Str(f, "path"), Str(f, "sha256").ToLowerInvariant(), Str(f, "url"), Str(f, "size") });
+                }
+            // "packages": zips holding several files (one MediaFire upload for many maps). Each lists the files inside it,
+            // which are compared one by one like any other file.
+            packages.Clear();
+            object po; object[] pk = d.TryGetValue("packages", out po) ? po as object[] : null;
+            if (pk != null)
+                foreach (object o in pk)
+                {
+                    Dictionary<string, object> z = o as Dictionary<string, object>;
+                    if (z == null || Str(z, "name").Length == 0) continue;
+                    object zfo; object[] zf = z.TryGetValue("files", out zfo) ? zfo as object[] : null;
+                    if (zf == null) continue;
+                    int n = packages.Count;
+                    packages.Add(new string[] { Str(z, "name"), Str(z, "url"), Str(z, "sha256").ToLowerInvariant(), Str(z, "size") });
+                    foreach (object fo2 in zf)
+                    {
+                        Dictionary<string, object> f = fo2 as Dictionary<string, object>;
+                        if (f != null && Str(f, "path").Length > 0 && ReleaseFile(Str(f, "path")) == null)
+                            releaseFiles.Add(new string[] { Str(f, "path"), Str(f, "sha256").ToLowerInvariant(), "zip:" + n, Str(f, "size") });
+                    }
                 }
             // comparing big maps takes a while: done in the background, with a cache of fingerprints in profile\
             System.Threading.Thread t = new System.Threading.Thread(delegate ()
@@ -1904,8 +2096,15 @@ namespace Spv3Launcher
         void ShowOutdated(List<string> o)
         {
             outdated = o;
-            updateChip.Visible = outdated.Count > 0;
-            updateChip.Text = "Update available: " + outdated.Count + (outdated.Count == 1 ? " file" : " files") + " - click for details";
+            bool waiting = outdated.Count > 0;
+            manualBtn.Visible = autoBtn.Visible = waiting;
+            long bytes = 0; foreach (string x in outdated) bytes += ReleaseSize(x);
+            updatesLabel.Text = DevFolder ? "Development folder: updates are not checked here."
+                : waiting ? "Update available: " + outdated.Count + (outdated.Count == 1 ? " file" : " files") + (bytes > 0 ? " (" + SizeText(bytes) + ")" : "")
+                : "Your SPV3 files are up to date.";
+            tips.SetToolTip(updatesLabel, waiting ? string.Join("\n", outdated.ToArray()) : "");
+            if (artPanel != null && artPanel.UpdateWaiting != waiting) { artPanel.UpdateWaiting = waiting; artPanel.Invalidate(new Rectangle(MenuW + 30, NewsY + 44, 100, 36)); }
+            updatesTag.ForeColor = waiting ? AccentInk : NewsTag;
             newsNote = DevFolder ? "development folder: files not compared" : outdated.Count + " of " + releaseFiles.Count + " release files differ";
         }
         string HashCachePath { get { return Path.Combine(ProfileDir, "file_hashes.txt"); } }
@@ -1933,7 +2132,17 @@ namespace Spv3Launcher
         }
         string[] ReleaseFile(string path) { foreach (string[] f in releaseFiles) if (f[0] == path) return f; return null; }
         // where a file is downloaded: its own link (big maps are on MediaFire) or the GitHub release page
-        string DownloadUrl(string path) { string[] f = ReleaseFile(path); return f != null && f[2].Length > 0 ? f[2] : updatePage; }
+        string DownloadUrl(string path)
+        {
+            int z = PackageOf(path); if (z >= 0) return packages[z][1].Length > 0 ? packages[z][1] : updatePage;
+            string[] f = ReleaseFile(path); return f != null && f[2].Length > 0 ? f[2] : updatePage;
+        }
+        // which zip a file comes in (-1: a file of its own)
+        int PackageOf(string path)
+        {
+            string[] f = ReleaseFile(path); int n;
+            return f != null && f[2].StartsWith("zip:") && int.TryParse(f[2].Substring(4), out n) && n >= 0 && n < packages.Count ? n : -1;
+        }
         string newsNote = "not checked";
         static string Sha256(string path)
         {
@@ -1949,16 +2158,16 @@ namespace Spv3Launcher
         {
             using (Form f = new Form())
             {
-                f.Text = "SPV3.4 - Update available"; f.Icon = Icon; f.ClientSize = new Size(640, 470);
+                f.Text = "SPV3.4 - Update available"; f.Icon = Icon; f.ClientSize = new Size(640, 554);
                 f.FormBorderStyle = FormBorderStyle.FixedDialog; f.MaximizeBox = false; f.MinimizeBox = false;
                 f.StartPosition = FormStartPosition.CenterParent; f.BackColor = PageColor; f.ForeColor = PageInk; f.Font = Font;
                 L(f, "Updated SPV3 files are available", 24, 18, 14f, PageHead, true);
                 int y = 56;
                 if (updateNotes.Length > 0) { Para(f, updateNotes, 24, y, 592, 44, PageInk); y += 50; }
-                Para(f, "1. Click \"Download\" to open the update page in your browser and download the files listed below.\n" +
-                        "2. Save each file into your SPV3 folder (\"Open SPV3 Folder\"), in the sub-folder shown (e.g. maps\\), replacing the old one.\n" +
-                        "3. Close the game first. If you replace SPV3.4.exe, close this launcher too, then open it again.", 24, y, 592, 70, PageInk);
-                y += 78;
+                Para(f, "Manual install (or use \"Install Automatically\" at the bottom):\n1. Click \"Download\" to open the update page in your browser and download the files listed below.\n" +
+                        "2. Save each file into your SPV3 folder (\"Open SPV3 Folder\"), in the sub-folder shown (e.g. maps\\), replacing the old one. A .zip: unpack it into your SPV3 folder.\n" +
+                        "3. Close the game first. If you replace SPV3.4.exe, close this launcher too, then open it again.", 24, y, 592, 112, PageInk);
+                y += 118;
                 ListBox lb = new ListBox(); lb.SetBounds(24, y, 592, 170); lb.Font = RowFont; lb.BorderStyle = BorderStyle.FixedSingle;
                 MethodInvoker fill = delegate
                 {
@@ -1967,7 +2176,8 @@ namespace Spv3Launcher
                     {
                         string u = DownloadUrl(o);
                         string from = u.IndexOf("mediafire", StringComparison.OrdinalIgnoreCase) >= 0 ? "MediaFire" : u.IndexOf("github", StringComparison.OrdinalIgnoreCase) >= 0 ? "GitHub" : "download page";
-                        lb.Items.Add(o.Replace('/', '\\') + "   (" + (File.Exists(Path.Combine(app, o.Replace('/', '\\'))) ? "newer version" : "new file") + ", from " + from + ")");
+                        int z = PackageOf(o);
+                        lb.Items.Add(o.Replace('/', '\\') + "   (" + (File.Exists(Path.Combine(app, o.Replace('/', '\\'))) ? "newer version" : "new file") + (z >= 0 ? ", in " + packages[z][0] : "") + ", from " + from + ")");
                     }
                 };
                 fill();
@@ -1984,6 +2194,8 @@ namespace Spv3Launcher
                 };
                 Button fold = B(f, "Open SPV3 Folder", 172, y, 170, 36, false); fold.Click += delegate { Open(app); };
                 Button again = B(f, "Check Again", 350, y, 130, 36, false);
+                Button auto = B(f, "Install Automatically...", 24, y + 44, 220, 32, false); auto.BackColor = Accent; auto.ForeColor = AccentInk; auto.FlatAppearance.BorderColor = Accent;
+                auto.Click += delegate { f.Close(); BeginInvoke((MethodInvoker)delegate { ShowAutoInstall(); }); };
                 again.Click += delegate
                 {
                     Cursor = Cursors.WaitCursor; f.Cursor = Cursors.WaitCursor;
@@ -1997,6 +2209,300 @@ namespace Spv3Launcher
             }
         }
 
+        // ---- Automatic install of the files news.json lists as updated
+        // Every file is downloaded into _update_tmp\, its size and SHA-256 checked against news.json, and only when ALL of them
+        // check out are they moved into place. Files they replace go to _update_backup\<date time>\ first. The launcher itself
+        // can't be overwritten while it runs, but Windows lets it be renamed: SPV3.4.exe -> SPV3.4.exe.old (deleted next start).
+        long ReleaseSize(string path) { string[] f = ReleaseFile(path); long n; return f != null && long.TryParse(f[3], out n) ? n : 0; }
+        static string SizeText(long b)
+        {
+            if (b >= 1L << 30) return (b / (double)(1L << 30)).ToString("0.0") + " GB";
+            if (b >= 1L << 20) return (b / (double)(1L << 20)).ToString("0.0") + " MB";
+            if (b >= 1L << 10) return (b / 1024.0).ToString("0") + " KB";
+            return b + " bytes";
+        }
+        // where a release file goes in the SPV3 folder; null if news.json names a place outside it
+        string SafeDest(string rel)
+        {
+            if (string.IsNullOrEmpty(rel) || rel.Contains("..") || rel.Contains(":") || rel.StartsWith("/") || rel.StartsWith("\\")) return null;
+            try
+            {
+                string root = Path.GetFullPath(app).TrimEnd('\\') + "\\";
+                string full = Path.GetFullPath(Path.Combine(root, rel.Replace('/', '\\')));
+                return full.StartsWith(root, StringComparison.OrdinalIgnoreCase) ? full : null;
+            }
+            catch { return null; }
+        }
+        const string GitHubLatest = "https://github.com/Masterz1337/SPV3.4/releases/latest/download/";
+        // a file's own link, or (none given) the file of the same name attached to the latest GitHub release
+        string AutoUrl(string rel)
+        {
+            int z = PackageOf(rel);
+            if (z >= 0) return packages[z][1].Length > 0 ? packages[z][1] : GitHubLatest + Uri.EscapeDataString(packages[z][0]);
+            string[] f = ReleaseFile(rel); return f != null && f[2].Length > 0 ? f[2] : GitHubLatest + Uri.EscapeDataString(Path.GetFileName(rel.Replace('/', '\\')));
+        }
+        long PackageSize(int z) { long n; return z >= 0 && long.TryParse(packages[z][3], out n) ? n : 0; }
+        static bool TrustedHost(string url)
+        {
+            Uri u; if (!Uri.TryCreate(url, UriKind.Absolute, out u) || u.Scheme != "https") return false;
+            string h = u.Host.ToLowerInvariant();
+            return h == "github.com" || h.EndsWith(".githubusercontent.com") || h == "mediafire.com" || h.EndsWith(".mediafire.com");
+        }
+        static System.Net.WebClient Web()
+        {
+            System.Net.ServicePointManager.SecurityProtocol = (System.Net.SecurityProtocolType)3072;   // TLS 1.2
+            System.Net.WebClient wc = new System.Net.WebClient();
+            wc.Headers[System.Net.HttpRequestHeader.UserAgent] = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) SPV3.4-launcher";
+            return wc;
+        }
+        // Opens a file's download. A MediaFire link can be the file's page (the real link is its download button) or a
+        // direct link (MediaFire Pro "file_premium" links send the file straight away), so the answer decides which.
+        System.Net.WebResponse OpenDownload(string url)
+        {
+            System.Net.ServicePointManager.SecurityProtocol = (System.Net.SecurityProtocolType)3072;   // TLS 1.2
+            for (int hop = 0; hop < 2; hop++)
+            {
+                System.Net.HttpWebRequest rq = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(url);
+                rq.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) SPV3.4-launcher"; rq.AllowAutoRedirect = true; rq.Timeout = 60000; rq.ReadWriteTimeout = 120000;
+                System.Net.WebResponse rs = rq.GetResponse();
+                if (!(rs.ContentType ?? "").StartsWith("text/html", StringComparison.OrdinalIgnoreCase)) return rs;   // the file itself
+                string page;
+                using (rs) using (StreamReader rd = new StreamReader(rs.GetResponseStream(), Encoding.UTF8)) page = rd.ReadToEnd();
+                string h = rq.RequestUri.Host.ToLowerInvariant();
+                if (hop == 0 && (h == "mediafire.com" || h.EndsWith(".mediafire.com")))
+                {
+                    string link = null;
+                    Match m = Regex.Match(page, "href=\"(https://download[^\"]*\\.mediafire\\.com/[^\"]+)\"");
+                    if (m.Success) link = System.Net.WebUtility.HtmlDecode(m.Groups[1].Value);
+                    else
+                    {
+                        m = Regex.Match(page, "data-scrambled-url=\"([^\"]+)\"");
+                        if (m.Success) { try { string d = Encoding.UTF8.GetString(Convert.FromBase64String(m.Groups[1].Value)); if (d.StartsWith("https://")) link = d; } catch { } }
+                    }
+                    if (link != null && TrustedHost(link)) { url = link; continue; }
+                }
+                try { Directory.CreateDirectory(ProfileDir); File.WriteAllText(Path.Combine(ProfileDir, "update_last_page.html"), page); } catch { }
+                throw new Exception("got a web page instead of the file (saved as profile\\update_last_page.html)");
+            }
+            throw new Exception("too many redirects");
+        }
+
+        void ShowAutoInstall()
+        {
+            if (outdated.Count == 0) { MessageBox.Show(this, "All your SPV3 files are up to date.", "SPV3.4"); return; }
+            if (Process.GetProcessesByName("haloce").Length > 0) { MessageBox.Show(this, "Close SPV3 first: files the game is using can't be replaced.", "SPV3.4"); return; }
+            // what will happen to each file
+            List<string[]> plan = new List<string[]>();   // { release path, full destination, url, problem or "" }
+            foreach (string o in outdated)
+            {
+                string[] rf = ReleaseFile(o);
+                string dest = SafeDest(o), url = AutoUrl(o), problem = "";
+                if (rf == null) problem = "not listed in news.json";
+                else if (dest == null) problem = "news.json gives a place outside your SPV3 folder";
+                else if (rf[1].Length != 64) problem = "no fingerprint (sha256) in news.json, so it can't be checked";
+                else if (PackageOf(o) >= 0 && packages[PackageOf(o)][2].Length != 64) problem = "its zip has no fingerprint (sha256) in news.json, so it can't be checked";
+                else if (!TrustedHost(url)) problem = "its link is not on GitHub or MediaFire";
+                plan.Add(new string[] { o, dest ?? "", url, problem });
+            }
+            using (Form f = new Form())
+            {
+                f.Text = "SPV3.4 - Install update automatically"; f.Icon = Icon; f.ClientSize = new Size(900, 560);
+                f.FormBorderStyle = FormBorderStyle.FixedDialog; f.MaximizeBox = false; f.MinimizeBox = false;
+                f.StartPosition = FormStartPosition.CenterParent; f.BackColor = PageColor; f.ForeColor = PageInk; f.Font = Font;
+                L(f, "These files will be downloaded and installed", 24, 16, 14f, PageHead, true);
+                long total = 0; int ok = 0; List<int> zips = new List<int>();
+                foreach (string[] pl in plan) if (pl[3].Length == 0)
+                    {
+                        ok++; int z = PackageOf(pl[0]);
+                        if (z < 0) total += ReleaseSize(pl[0]); else if (!zips.Contains(z)) { zips.Add(z); total += PackageSize(z); }
+                    }
+                Para(f, "Your SPV3 folder: " + app + "\n" + ok + (ok == 1 ? " file, " : " files, ") + SizeText(total) + " to download" + (zips.Count > 0 ? " (" + zips.Count + (zips.Count == 1 ? " zip" : " zips") + ", unpacked for you)" : "") + ". Each file is checked against its fingerprint before anything is replaced. " +
+                        "Files that get replaced are kept in " + Path.Combine(app, "_update_backup") + ", so nothing is lost.", 24, 52, 852, 60, PageInk);
+                ListView lv = new ListView(); lv.SetBounds(24, 118, 852, 300); lv.View = View.Details; lv.FullRowSelect = true; lv.GridLines = true;
+                lv.HeaderStyle = ColumnHeaderStyle.Nonclickable; lv.Font = new Font("Segoe UI", 9.5f);
+                lv.Columns.Add("File", 180); lv.Columns.Add("Size", 70, HorizontalAlignment.Right); lv.Columns.Add("From", 100);
+                lv.Columns.Add("Installs to", 390); lv.Columns.Add("Status", 108);
+                foreach (string[] pl in plan)
+                {
+                    string from = pl[2].IndexOf("mediafire", StringComparison.OrdinalIgnoreCase) >= 0 ? "MediaFire" : pl[2].IndexOf("github", StringComparison.OrdinalIgnoreCase) >= 0 ? "GitHub" : "other";
+                    if (PackageOf(pl[0]) >= 0) from += " (zip)";
+                    long sz = ReleaseSize(pl[0]);
+                    ListViewItem it = new ListViewItem(new string[] { Path.GetFileName(pl[0].Replace('/', '\\')), sz > 0 ? SizeText(sz) : "", from,
+                        pl[1].Length > 0 ? pl[1] : pl[0], pl[3].Length > 0 ? "manual only" : File.Exists(pl[1]) ? "replaces old" : "new file" });
+                    if (pl[3].Length > 0) { it.ForeColor = Warn; it.ToolTipText = pl[3]; }
+                    lv.Items.Add(it);
+                }
+                lv.ShowItemToolTips = true;
+                f.Controls.Add(lv);
+                Label status = L(f, ok < plan.Count ? (plan.Count - ok) + " file(s) can only be installed by hand (point at them for the reason)." : "Close SPV3 before installing. This can take a while for big maps.", 24, 426, 11f, PageMuted, false);
+                status.AutoSize = false; status.SetBounds(24, 426, 852, 44);
+                ProgressBar bar = new ProgressBar(); bar.SetBounds(24, 472, 852, 18); bar.Visible = false; f.Controls.Add(bar);
+                Button go = B(f, "Install " + ok + (ok == 1 ? " file" : " files"), 24, 504, 200, 36, false);
+                go.BackColor = Accent; go.ForeColor = AccentInk; go.FlatAppearance.BorderColor = Accent; go.Enabled = ok > 0;
+                Button fold = B(f, "Open SPV3 Folder", 232, 504, 170, 36, false); fold.Click += delegate { Open(app); };
+                Button close = B(f, "Cancel", 876 - 120, 504, 120, 36, false); close.DialogResult = DialogResult.Cancel; f.CancelButton = close;
+                bool busy = false, cancel = false, launcherReplaced = false;
+                f.FormClosing += delegate (object o, FormClosingEventArgs e) { if (busy) { cancel = true; e.Cancel = true; status.Text = "Stopping after the current file..."; } };
+                go.Click += delegate
+                {
+                    if (Process.GetProcessesByName("haloce").Length > 0) { MessageBox.Show(f, "Close SPV3 first: files the game is using can't be replaced.", "SPV3.4"); return; }
+                    busy = true; go.Enabled = false; close.Text = "Stop"; bar.Visible = true; bar.Maximum = 1000;
+                    System.Threading.Thread t = new System.Threading.Thread(delegate ()
+                    {
+                        string stamp = DateTime.Now.ToString("yyyy-MM-dd HHmm");
+                        string tmp = Path.Combine(app, "_update_tmp"), backup = Path.Combine(Path.Combine(app, "_update_backup"), stamp);
+                        List<string> log = new List<string>(); List<int> ready = new List<int>();
+                        Action<string, int> show = delegate (string text, int prog) { try { f.BeginInvoke((MethodInvoker)delegate { status.Text = text; if (prog >= 0) bar.Value = Math.Min(1000, prog); }); } catch { } };
+                        Action<int, string> mark = delegate (int i, string text) { try { f.BeginInvoke((MethodInvoker)delegate { lv.Items[i].SubItems[4].Text = text; lv.EnsureVisible(i); }); } catch { } };
+                        long done = 0;
+                        // downloads one link to a file, showing progress (throws on any problem)
+                        Action<string, string, long, string> fetch = delegate (string url, string to, long size, string label)
+                        {
+                            Directory.CreateDirectory(Path.GetDirectoryName(to));
+                            using (System.Net.WebResponse rs = OpenDownload(url))
+                            using (Stream src = rs.GetResponseStream())
+                            using (FileStream dst = File.Create(to))
+                            {
+                                byte[] buf = new byte[1 << 16]; int n; long got = 0; int tick = Environment.TickCount;
+                                while ((n = src.Read(buf, 0, buf.Length)) > 0)
+                                {
+                                    if (cancel) throw new OperationCanceledException();
+                                    dst.Write(buf, 0, n); got += n;
+                                    if (Environment.TickCount - tick > 250) { tick = Environment.TickCount; show("Downloading " + label + " - " + SizeText(got) + (size > 0 ? " of " + SizeText(size) : ""), total > 0 ? (int)((done + got) * 1000 / total) : -1); }
+                                }
+                            }
+                        };
+                        // 1. download and check every file of its own
+                        for (int i = 0; i < plan.Count && !cancel; i++)
+                        {
+                            string[] pl = plan[i]; if (pl[3].Length > 0 || PackageOf(pl[0]) >= 0) continue;
+                            string[] rf = ReleaseFile(pl[0]); string part = Path.Combine(tmp, pl[0].Replace('/', '\\')) + ".part";
+                            long size = ReleaseSize(pl[0]);
+                            try
+                            {
+                                mark(i, "downloading");
+                                fetch(pl[2], part, size, pl[0]);
+                                mark(i, "checking");
+                                long len = new FileInfo(part).Length;
+                                if (size > 0 && len != size) throw new Exception("downloaded " + SizeText(len) + ", expected " + SizeText(size));
+                                if (Sha256(part) != rf[1]) throw new Exception("fingerprint does not match news.json");
+                                ready.Add(i); done += size; mark(i, "downloaded"); log.Add("checked  " + pl[0]);
+                            }
+                            catch (OperationCanceledException) { mark(i, "stopped"); }
+                            catch (Exception e) { mark(i, "failed"); log.Add("FAILED   " + pl[0] + ": " + e.Message); try { File.Delete(part); } catch { } }
+                        }
+                        // 1b. each zip: download, check, then take out and check the files it holds that are needed
+                        foreach (int z in zips)
+                        {
+                            if (cancel) break;
+                            List<int> rows = new List<int>();
+                            for (int i = 0; i < plan.Count; i++) if (plan[i][3].Length == 0 && PackageOf(plan[i][0]) == z) rows.Add(i);
+                            string zipPath = Path.Combine(tmp, "_zip" + z + ".zip");
+                            long zsize = PackageSize(z);
+                            try
+                            {
+                                foreach (int i in rows) mark(i, "downloading zip");
+                                fetch(AutoUrl(plan[rows[0]][0]), zipPath, zsize, packages[z][0]);
+                                foreach (int i in rows) mark(i, "checking zip");
+                                long len = new FileInfo(zipPath).Length;
+                                if (zsize > 0 && len != zsize) throw new Exception("downloaded " + SizeText(len) + ", expected " + SizeText(zsize));
+                                if (Sha256(zipPath) != packages[z][2]) throw new Exception("the zip's fingerprint does not match news.json");
+                                done += zsize; log.Add("checked  " + packages[z][0]);
+                                using (System.IO.Compression.ZipArchive za = new System.IO.Compression.ZipArchive(File.OpenRead(zipPath), System.IO.Compression.ZipArchiveMode.Read))
+                                {
+                                    foreach (int i in rows)
+                                    {
+                                        string[] pl = plan[i]; string want = pl[0].Replace('\\', '/').TrimStart('/');
+                                        string part = Path.Combine(tmp, pl[0].Replace('/', '\\')) + ".part";
+                                        try
+                                        {
+                                            if (cancel) break;
+                                            // the file at that path in the zip, or under one top folder (e.g. SPV3.4/maps/a10.map)
+                                            System.IO.Compression.ZipArchiveEntry ze = null;
+                                            foreach (System.IO.Compression.ZipArchiveEntry e2 in za.Entries)
+                                            {
+                                                string en = e2.FullName.Replace('\\', '/').TrimStart('/');
+                                                if (string.Equals(en, want, StringComparison.OrdinalIgnoreCase)) { ze = e2; break; }
+                                                if (ze == null && en.EndsWith("/" + want, StringComparison.OrdinalIgnoreCase) && en.IndexOf('/') == en.Length - want.Length - 1) ze = e2;
+                                            }
+                                            if (ze == null) throw new Exception("not found in " + packages[z][0]);
+                                            mark(i, "unpacking"); show("Unpacking " + pl[0], -1);
+                                            Directory.CreateDirectory(Path.GetDirectoryName(part));
+                                            using (Stream src = ze.Open()) using (FileStream dst = File.Create(part)) src.CopyTo(dst);
+                                            long size = ReleaseSize(pl[0]), plen = new FileInfo(part).Length;
+                                            if (size > 0 && plen != size) throw new Exception("unpacked " + SizeText(plen) + ", expected " + SizeText(size));
+                                            if (Sha256(part) != ReleaseFile(pl[0])[1]) throw new Exception("fingerprint does not match news.json");
+                                            ready.Add(i); mark(i, "downloaded"); log.Add("checked  " + pl[0] + " (from " + packages[z][0] + ")");
+                                        }
+                                        catch (Exception e) { mark(i, "failed"); log.Add("FAILED   " + pl[0] + ": " + e.Message); try { File.Delete(part); } catch { } }
+                                    }
+                                }
+                            }
+                            catch (OperationCanceledException) { foreach (int i in rows) mark(i, "stopped"); }
+                            catch (Exception e) { foreach (int i in rows) mark(i, "failed"); log.Add("FAILED   " + packages[z][0] + ": " + e.Message); }
+                            try { File.Delete(zipPath); } catch { }
+                        }
+                        // 2. install what checked out (nothing is replaced if the player stopped it)
+                        int installed = 0;
+                        if (!cancel)
+                            foreach (int i in ready)
+                            {
+                                string[] pl = plan[i]; string part = Path.Combine(tmp, pl[0].Replace('/', '\\')) + ".part";
+                                try
+                                {
+                                    show("Installing " + pl[0], -1);
+                                    Directory.CreateDirectory(Path.GetDirectoryName(pl[1]));
+                                    if (File.Exists(pl[1]))
+                                    {
+                                        string bk = Path.Combine(backup, pl[0].Replace('/', '\\'));
+                                        Directory.CreateDirectory(Path.GetDirectoryName(bk));
+                                        File.Copy(pl[1], bk, true);
+                                        if (string.Equals(pl[1], Application.ExecutablePath, StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            string old = pl[1] + ".old"; if (File.Exists(old)) File.Delete(old);
+                                            File.Move(pl[1], old); launcherReplaced = true;
+                                        }
+                                        else File.Delete(pl[1]);
+                                    }
+                                    File.Move(part, pl[1]);
+                                    installed++; mark(i, "installed"); log.Add("installed " + pl[0] + " -> " + pl[1]);
+                                }
+                                catch (Exception e) { mark(i, "failed"); log.Add("FAILED   " + pl[0] + " (install): " + e.Message); }
+                            }
+                        try { Directory.Delete(tmp, true); } catch { }
+                        try
+                        {
+                            Directory.CreateDirectory(ProfileDir);
+                            File.AppendAllText(Path.Combine(ProfileDir, "update_log.txt"), "---- " + stamp + "\r\n" + string.Join("\r\n", log.ToArray()) + "\r\n");
+                        }
+                        catch { }
+                        List<string> still = FindOutdated();
+                        int failed = 0; foreach (string l in log) if (l.StartsWith("FAILED")) failed++;
+                        try
+                        {
+                            f.BeginInvoke((MethodInvoker)delegate
+                            {
+                                busy = false; bar.Value = 1000; close.Text = "Close";
+                                ShowOutdated(still);
+                                status.Text = cancel ? "Stopped. Nothing was replaced." :
+                                    installed + (installed == 1 ? " file installed. " : " files installed. ") + (failed > 0 ? failed + " failed (see profile\\update_log.txt). " : "") +
+                                    (launcherReplaced ? "The launcher was updated: click Restart Launcher." : still.Count == 0 ? "SPV3 is up to date." : still.Count + " file(s) still need updating.");
+                                status.ForeColor = failed > 0 ? Warn : Good;
+                                if (launcherReplaced)
+                                {
+                                    Button rs = B(f, "Restart Launcher", 410, 504, 170, 36, false); rs.BackColor = Accent; rs.ForeColor = AccentInk;
+                                    rs.Click += delegate { try { Process.Start(Application.ExecutablePath); } catch { } f.Close(); Close(); };
+                                }
+                            });
+                        }
+                        catch { }
+                    });
+                    t.IsBackground = true; t.Start();
+                };
+                f.ShowDialog(this);
+            }
+        }
+
         // ---- Community
         void BuildCommunity()
         {
@@ -2004,15 +2510,16 @@ namespace Spv3Launcher
             int x1 = 56, x2 = 56 + ColW + ColGap, x3 = 56 + 2 * (ColW + ColGap);
             Heading(p, "SPV3", x1, 26);
             int y = LinkList(p, x1, 74, new string[] { "Subreddit|reddit.com/r/halospv3|https://www.reddit.com/r/halospv3", "Discord|discord.gg/B3DHXpm|https://discord.gg/B3DHXpm",
-                "Wiki|halo-spv3.fandom.com|https://halo-spv3.fandom.com/wiki/Halo_SPV3_Wiki", "X (Twitter)|@halo_legacies|https://x.com/halo_legacies" });
+                "Wiki|halo-spv3.fandom.com|https://halo-spv3.fandom.com/wiki/Halo_SPV3_Wiki", "Twitter|@halo_legacies|https://x.com/halo_legacies" });
             Heading(p, "Documents", x1, y + 20);
             List<string> docs = new List<string>();
-            string[,] pdfs = { { "Readme", "readme.pdf" }, { "Changelog", "changelog.pdf" }, { "Credits", "credits.pdf" }, { "SPV3.3 Credits", "SPV3.3 Credits.pdf" } };
+            string[,] pdfs = { { "Readme", "readme.pdf" }, { "Changelog", "changelog.pdf" } };
             for (int i = 0; i < pdfs.GetLength(0); i++)
             {
                 string f = Path.Combine(app, pdfs[i, 1]);
                 docs.Add(pdfs[i, 0] + "|" + (File.Exists(f) ? pdfs[i, 1] : "not found") + "|" + (File.Exists(f) ? f : ""));
             }
+            docs.Add("Credits \u25BE|SPV3, SPV3.3, SPV3.4|" + CreditsMenuKey);
             LinkList(p, x1, y + 68, docs.ToArray());
             Heading(p, "Halo Legacies", x2, 26);
             LinkList(p, x2, 74, new string[] { "Blog|halo-legacies.blogspot.com|https://halo-legacies.blogspot.com", "Instagram|@halo_legacies|https://www.instagram.com/halo_legacies",
@@ -2040,7 +2547,8 @@ namespace Spv3Launcher
                     foreach (Label l in new Label[] { name, sub })
                     {
                         l.Cursor = Cursors.Hand;
-                        l.Click += delegate { Open(url); };
+                        if (url == CreditsMenuKey) { Hint(l, "Credits"); l.Click += delegate { ShowCreditsMenu(name); }; }
+                        else l.Click += delegate { Open(url); };
                     }
                     name.MouseEnter += delegate { name.ForeColor = Selected; };
                     name.MouseLeave += delegate { name.ForeColor = PageInk; };
@@ -2088,6 +2596,7 @@ namespace Spv3Launcher
                 EnsureProfile();
                 Game.WriteInitc(app, set, Resume.Lines(app, ProfileDir));
                 Game.WriteChimera(ProfileDir, set);
+                try { BodyWeight.WriteExtrasIni(app, set); } catch { }   // ragdoll on/off and body weights (SPV3.4 Extras)
                 SetEnhancedAudio(set.On("eax_audio"));
                 File.WriteAllText(Path.Combine(ProfileDir, @"OpenSauce\OS_Settings.User.xml"), Game.OpenSauceXml(set, ChosenFov(), app), new UTF8Encoding(false));
                 Game.ApplyGpuPreference(Exe, set.On("gpu_high"));
@@ -2253,7 +2762,7 @@ namespace Spv3Launcher
             StringBuilder r = new StringBuilder();
             r.AppendLine("SPV3.4 launcher test report - " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
             r.AppendLine("Launcher version: " + Version);
-            r.AppendLine("News and updates: " + (set.On("check_news") ? newsNote : "turned off") + (outdated.Count > 0 ? " (" + string.Join(", ", outdated.ToArray()) + ")" : ""));
+            r.AppendLine("News and updates" + (NewsChannel.Length > 0 ? " (" + NewsFile + ")" : "") + ": " + (set.On("check_news") ? newsNote : "turned off") + (outdated.Count > 0 ? " (" + string.Join(", ", outdated.ToArray()) + ")" : ""));
             r.AppendLine();
             r.AppendLine("== This PC");
             r.AppendLine("Windows: " + Environment.OSVersion.VersionString + (Environment.Is64BitOperatingSystem ? " (64-bit)" : " (32-bit)"));

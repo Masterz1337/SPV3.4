@@ -5,9 +5,15 @@ read, write and start, so you can check it against the source in this repository
 
 ## The launcher (`SPV3.4.exe`, source in `launcher/`)
 
-**Network:** one request, and you can turn it off. When the launcher opens it downloads one small public file, [`news.json`](news.json) from this repository (through GitHub's file API, `https://api.github.com/repos/Masterz1337/SPV3.4/contents/news.json`, or if that is busy the plain copy at `https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/news.json`), to show the news line and to tell you when updated SPV3 files are out. That plain download is the only thing it does on the internet: it sends nothing about you or your PC (GitHub sees the same request any browser makes), and it has no telemetry or analytics. Settings > Advanced > "Check for News and Updates" turns it off.
+**Network:** one request, and you can turn it off. When the launcher opens it downloads one small public file, [`news.json`](news.json) from this repository (through GitHub's file API, `https://api.github.com/repos/Masterz1337/SPV3.4/contents/news.json`, or if that is busy the plain copy at `https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/news.json`), to show the news line and to tell you when updated SPV3 files are out. Unless you choose an automatic install (next paragraph), that plain download is the only thing it does on the internet. It sends nothing about you or your PC (GitHub sees the same request any browser makes), and it has no telemetry or analytics. Settings > Advanced > "Check for News and Updates" turns it off.
 
-**Updates are never automatic.** The launcher compares your SPV3 files with the fingerprints (SHA-256) listed in `news.json` and, if some differ, shows which ones. It never downloads, replaces or runs anything: you download the files yourself (from this repository's Releases page, or MediaFire for big maps) and save them into your SPV3 folder.
+**Updates are never installed without you asking.** The launcher compares your SPV3 files with the fingerprints (SHA-256) listed in `news.json` and, if some differ, shows which ones in the UPDATES bar. From there you choose:
+
+- **Manual:** it lists the files and opens their download pages (this repository's Releases page, or MediaFire for big maps) in your browser; you save them into your SPV3 folder yourself.
+- **Install Automatically** (launcher 0.26 and newer): only after you click it, and after it has shown you every file and where it will go. It then downloads those files, or the zip that holds them, over https from GitHub (`github.com`, `*.githubusercontent.com`) or MediaFire (`mediafire.com`, `*.mediafire.com`) only; a link to any other site is refused. For a MediaFire page link it first reads that page to find the download link. Downloads go to `_update_tmp\` in your SPV3 folder, and each file's size and SHA-256 are checked against `news.json`; files are moved into place only when all of them check out. A file that is replaced is first moved to `_update_backup\<date time>\`, so nothing is lost. A path that would land outside your SPV3 folder is refused. What happened is written to `profile\update_log.txt`.
+- If the update includes the launcher itself, the running `SPV3.4.exe` is renamed `SPV3.4.exe.old` (deleted the next time it starts) and the new one takes its place; the launcher offers to restart itself. It does not run any other downloaded file.
+
+`news_channel=test` in `spv3_launcher.ini` makes the launcher read `news_test.json` instead of `news.json`: a test channel for trying an update before everyone gets it.
 
 Links on its Community page (and the documents page) open in your own web browser or PDF reader, only when you click them.
 
@@ -22,6 +28,7 @@ Links on its Community page (and the documents page) open in your own web browse
 | `profile\OpenSauce\OS_Settings.User.xml` | OpenSauce graphics settings |
 | `SPV3_test_report.txt` | only when you click "test report" |
 | `profile\file_hashes.txt` | fingerprints of your SPV3 files, kept so the update check doesn't re-read big maps every time |
+| `_update_tmp\`, `_update_backup\<date time>\`, `profile\update_log.txt`, `SPV3.4.exe.old` | only when you use Install Automatically: downloads being checked, the files an update replaced, the install log, and the previous launcher until the next start |
 | `dsound.dll` <-> `dsound.dll.off` | renamed when you turn Enhanced audio (EAX) on or off |
 | `haloce.exe` | marked "hidden" so you only see SPV3.4.exe |
 

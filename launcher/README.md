@@ -1,5 +1,7 @@
 # SPV3.4 launcher
 
+**Version note (2026-12-12):** the source here is launcher 0.27.1. The build testers have is 0.27 (built 2026-12-07; its fingerprint is in `RELEASE_HASHES.txt`). 0.27.1 adds one thing to 0.27, a warning when the FOV is set above the calculated value, and has not been built or handed out yet.
+
 `SPV3.4.exe` replaces the old SPV3 loader. One C# file (`Spv3Launcher.cs`), Windows Forms, .NET Framework 4 -
 nothing to install on a normal Windows PC.
 

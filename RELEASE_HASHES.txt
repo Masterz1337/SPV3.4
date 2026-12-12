@@ -1,7 +1,8 @@
 SHA-256 of the program files in the current SPV3.4 test build (2026-12-05), from release/spv3_release_files.txt.
 SPV3 = our code (source in this repository); PATCHED = see PATCHES.md; THIRD PARTY = shipped unchanged (see licenses/THIRD_PARTY_NOTICES.txt).
+SPV3.4.exe below is launcher 0.27 (built 2026-12-07), the build testers have; the other lines are still the 2026-12-05 values.
 
-53b220220fa1160c3026e314cd03f01f20cd0796b36c093470349c65ec284693  SPV3         SPV3.4.exe
+3629718ebc8e319c24ad75c8bc8dd364ca950ab746659223b57763b9d9a193fb  SPV3         SPV3.4.exe
 15a7f56213e9b2156dba5fdba0de50d4eb1c7efb74e39b9d27bed094e621db5b  PATCHED      haloce.exe
 726f2beca3ca926cb5cfc630005062431594ffbd34064f71038aff618a1203de  PATCHED      dinput8.dll
 86e39b5995af0e042fcdaa85fe2aefd7c9ddc7ad65e6327bd5e7058bc3ab615f  THIRD PARTY  msvcr120.dll
