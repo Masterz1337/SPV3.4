@@ -1,34 +1,1028 @@
 {
   "_about": "TEST CHANNEL, currently a copy of news.json: launchers with news_channel=test in spv3_launcher.ini read this file and get the same news and updates as everyone else.",
-  "message": "New test maps for Dec 11 are available - see the UPDATES bar below.",
-  "message_link": "",
+  "message": "Ragdoll update (Dec 14): no more ragdolls for units killed in a vehicle seat or in their sleep. See the UPDATES bar below. New install? Click here for the full download first.",
+  "message_link": "https://www.mediafire.com/file_premium/z8j2wl98yufcasb/SPV3.4_2026-12-13.zip/file",
   "latest_launcher": "0.25",
   "update_page": "https://github.com/Masterz1337/SPV3.4/releases/latest",
-  "update_notes": "Dec 11 test build: the 18 campaign maps and the main menu (ui), rebuilt with the latest script and shader fixes.",
-  "files": [],
+  "update_notes": "Dec 14: SPV3.4 Extras v0.44 (controls\\spv3.4_extras.dll). Units that die in a vehicle seat, and AI killed while asleep (e.g. sleeping Grunts), now play Halo's own death animation instead of ragdolling. Everything else is the Dec 13 beta build.",
+  "files": [
+    { "path": "controls/spv3.4_extras.dll", "sha256": "3313c9c52f409fca1e1e9e60a8c2a2eb99eed6b1dc1968a5aea86b81554a3755", "size": 215040, "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updates/2026-12-14/controls/spv3.4_extras.dll" }
+  ],
   "packages": [
     {
-      "name": "SPV3.4_maps_2026-12-11.zip", "url": "https://www.mediafire.com/file_premium/779kik6kr5kzhzx/SPV3.4_maps_2026-12-11.zip/file", "sha256": "249b8e42c78d844be7edea62856563e6234b80a651058fc9d3a21d0200923ba0", "size": 2803193366,
+      "name": "SPV3.4_base_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/u7ayilc7fwu8ijh/SPV3.4_base_2026-12-13.zip/file",
+      "sha256": "5db92f327c9b8ffae9607e6a2573c25d0b16c0e648d8982afc3111ab87525f3b",
+      "size": 328429843,
       "files": [
-        { "path": "maps/spv3_lumoria_a.yelo", "sha256": "76e6e80a82c4a32fc937ba52157ad7786769ffeb2c34ea3934b65bca70668958", "size": 504741655 },
-        { "path": "maps/spv3_lumoria_b.yelo", "sha256": "ccc20fa0f5b5b2038fde7316752fc1c1fdf3c37f02f51c656607d5d3108ad4e8", "size": 519530121 },
-        { "path": "maps/spv3_lumoria_cd.yelo", "sha256": "7fa6cb7abd330b42db6bc18965093fb59e7c3f1c3a6cad1e4bc46130765fb2cd", "size": 531170132 },
-        { "path": "maps/spv3a05.yelo", "sha256": "715a9616c7aeaf9b2bcb4ee1a8703f90988066056ba5987926ec6e69621dd671", "size": 380580943 },
-        { "path": "maps/spv3a10.yelo", "sha256": "449443c2d6b080fb6395986ba6c15bb8a598885294e45f0f191ca4127c64c6c5", "size": 493466736 },
-        { "path": "maps/spv3a30.yelo", "sha256": "c892ccb0d21a01a54c54b0303416ea06537a8ae06611c7b6b2ce4e4592d936ba", "size": 338744106 },
-        { "path": "maps/spv3a50.yelo", "sha256": "99511b322c09f9dce3e7e285d129528e4e3099fbb3bb4a1e63ec338e9924032c", "size": 431587283 },
-        { "path": "maps/spv3b30.yelo", "sha256": "6099eb0c67f9e972655aabbad08cad5164aa6852f23348e4756b598d9577d5fe", "size": 317224664 },
-        { "path": "maps/spv3b30_evolved.yelo", "sha256": "6f8b71e4b41ab51aa0578a35124efd18584799209b7bf753ff32a4c25453c688", "size": 423209535 },
-        { "path": "maps/spv3b40.yelo", "sha256": "634b556aeff432796649a32cd87e13c38b4850e2876c7363477f13c6cb996c78", "size": 380481257 },
-        { "path": "maps/spv3c10.yelo", "sha256": "625ff408a2e708fc259b1d9b3b9bf94fad8854850808e4f9f9f3605ce66f39f0", "size": 349967966 },
-        { "path": "maps/spv3c20.yelo", "sha256": "5e6507554feef41041a06e726e86c53214e7171b5ed90b51a84b77c85f0de962", "size": 252108810 },
-        { "path": "maps/spv3c40.yelo", "sha256": "3af71d3d624a9de56f905b16539fb2250ae82dfd9e419a648381893ecabcdfaa", "size": 378858118 },
-        { "path": "maps/spv3d20.yelo", "sha256": "837cbda128e02c3621da8a5aa53fe55fd5d1a4b995845eac31183366d454a9e7", "size": 288809777 },
-        { "path": "maps/spv3d25.yelo", "sha256": "8602407b40d29d65b51af47092960c74ba0e603b81c124b7ffef8753b7c454ee", "size": 377980134 },
-        { "path": "maps/spv3d30.yelo", "sha256": "591a3d79e4b807ee424191b70db13896d3fbb495afef2b660dd3d7337eec290e", "size": 313611759 },
-        { "path": "maps/spv3d30_evolved.yelo", "sha256": "b76c727b7ead952b983e76bf19ecc91d37d97b21d6f416ee46092e155ae2e90b", "size": 401079556 },
-        { "path": "maps/spv3d40.yelo", "sha256": "64da3deed4b164eded69b3fdf723762c262599e90ca4b8a9ca254e03afa22580", "size": 541548530 },
-        { "path": "maps/ui.yelo", "sha256": "ffe553e2b25bfc278a6a234780bebba4d84b077fc1763bb2698339a9c96b62cc", "size": 553281607 }
+        {
+          "path": "attract.bik",
+          "sha256": "ac1e9dce842558f4ffd29df59e5ab6bc3a3c80937d5ef6de599c2c026d09b5c6",
+          "size": 7383548
+        },
+        {
+          "path": "binkw32.dll",
+          "sha256": "d16bcabcbc732990f1843f343e42649f0315e65848aaf19cbca40768aed4b8d5",
+          "size": 375808
+        },
+        {
+          "path": "changelog.pdf",
+          "sha256": "35c2078ad5d36dbf478cac005961bee41abc7e1693031f9ba857ddb47cc00825",
+          "size": 361279
+        },
+        {
+          "path": "config.txt",
+          "sha256": "3381212dcfe57a8e7b47d440e93c5aa1ff9773062f252d8a867a5492e9ae13f5",
+          "size": 24684
+        },
+        {
+          "path": "CrashRpt1401.dll",
+          "sha256": "22def1258df1f87eeab2655da81b81e354f24ba7d43adc72402822d320970bee",
+          "size": 425984
+        },
+        {
+          "path": "CrashSender1401.exe",
+          "sha256": "f84863acce130397bd0d5733a9e8f531514c8eedcfc84a1d4d01f6852b85a53c",
+          "size": 1395712
+        },
+        {
+          "path": "credits.bik",
+          "sha256": "43057153aa7462e66820f46825808daaff6c862491ba702c2012f859adb591ca",
+          "size": 111855288
+        },
+        {
+          "path": "credits.pdf",
+          "sha256": "5ed29611899450375b6f158ef1a52a3362f23d44d407e039cd54783c4e8dca45",
+          "size": 581128
+        },
+        {
+          "path": "credits_xbox.bik",
+          "sha256": "9912b2324539470038125142790edb9d75dde1267dddc5c947fae8b2485de878",
+          "size": 200614260
+        },
+        {
+          "path": "D3DX9_43.DLL",
+          "sha256": "0b28546be22c71834501f7d7185ede5d79742457331c7ee09efc14490dd64f5f",
+          "size": 1998168
+        },
+        {
+          "path": "dbghelp.dll",
+          "sha256": "9a26ffaffb26fa6549c6da75f76238a903ca723f9dad356fba8d91067fe312fd",
+          "size": 1080656
+        },
+        {
+          "path": "dinput8.dll",
+          "sha256": "726f2beca3ca926cb5cfc630005062431594ffbd34064f71038aff618a1203de",
+          "size": 1113088
+        },
+        {
+          "path": "doom.bin",
+          "sha256": "6f31386b2b7212f8ad1d76399a7dfaa1fd163255f66c8a83faa67fdf440e02e5",
+          "size": 1067
+        },
+        {
+          "path": "dsoal-aldrv.dll",
+          "sha256": "918344dbe4f7758bbc3e27feb4f523f1a4c359375a2127118b96b7439727c69a",
+          "size": 1025550
+        },
+        {
+          "path": "Eula.dll",
+          "sha256": "e28486f9977e9b595b404f496c9c9038a5536755bbbf13c7e23c0f02289589a7",
+          "size": 69722
+        },
+        {
+          "path": "h1ic.dll",
+          "sha256": "a4cef5a351cd927fa4f7940f75c8134db51779d96ef517b878cb5573b5cd9f07",
+          "size": 5632
+        },
+        {
+          "path": "h1sd.dll",
+          "sha256": "837dab6b9b8e15f7de8362a62ec8f547e0b1198ec52b3834f88e006d1274c72c",
+          "size": 11776
+        },
+        {
+          "path": "haloce.exe",
+          "sha256": "15a7f56213e9b2156dba5fdba0de50d4eb1c7efb74e39b9d27bed094e621db5b",
+          "size": 2408448
+        },
+        {
+          "path": "Keystone.dll",
+          "sha256": "cfefc87686617ed110bccc7947895f452c410e367db096980473ed5d9d05d713",
+          "size": 1212416
+        },
+        {
+          "path": "ksimeui.dll",
+          "sha256": "ae238ebbb61a363a86fb20cd1cb7e07df2f6d2e07e456bdf1f0b75a79e7cc81c",
+          "size": 151552
+        },
+        {
+          "path": "mgspid.dll",
+          "sha256": "8668d7f87343a3c44714f983eb3b6c127229328dde450ab571d03f55e9bf7805",
+          "size": 77824
+        },
+        {
+          "path": "msvcp120.dll",
+          "sha256": "87c42ca155473e4e71857d03497c8cbc28fa8ff7f2c8d72e8a1f39b71078f608",
+          "size": 455328
+        },
+        {
+          "path": "msvcr120.dll",
+          "sha256": "86e39b5995af0e042fcdaa85fe2aefd7c9ddc7ad65e6327bd5e7058bc3ab615f",
+          "size": 970912
+        },
+        {
+          "path": "msvcr71.dll",
+          "sha256": "8094af5ee310714caebccaeee7769ffb08048503ba478b879edfef5f1a24fefe",
+          "size": 348160
+        },
+        {
+          "path": "ogg.dll",
+          "sha256": "9e3c9185c4caa492d810ce7d8577a1152b814516e347957336bb6932eec859aa",
+          "size": 24576
+        },
+        {
+          "path": "OpenSauceUI.pak",
+          "sha256": "1a9ebeae145bc6b5b70a13627e8fba851a2e642ca8aefb10a25e153af920197d",
+          "size": 1450428
+        },
+        {
+          "path": "patchw32.dll",
+          "sha256": "19486800845b74be3487f1319d6f249ce85e8b47df586dd8e9b9cbb46875ae93",
+          "size": 202240
+        },
+        {
+          "path": "photo.bin",
+          "sha256": "a7c6b26f14ff96f652fa79b893d0a15e60b3cf641708cf9a41f6b0dae5827628",
+          "size": 818
+        },
+        {
+          "path": "PidGen.dll",
+          "sha256": "62361c9b86f7899d736986829d7a8529573e030c6656f04f3244f3b792a6b291",
+          "size": 39424
+        },
+        {
+          "path": "readme.pdf",
+          "sha256": "b9645e91dc399368a08b04d0449eeb28378336d936f59d5342e0c23f31541675",
+          "size": 24781
+        },
+        {
+          "path": "SPV3.3 Credits.pdf",
+          "sha256": "1f98f2b8886b09ad43665b0a61143b1f18256ff83083493d96944c64e834fcd2",
+          "size": 60889
+        },
+        {
+          "path": "spv33.xml",
+          "sha256": "458431a33710b3f9ad9e34bf882f17f311da56b91f56b089d3439bb15117739a",
+          "size": 7366
+        },
+        {
+          "path": "strings.dll",
+          "sha256": "acd0a132322b0a94fddb9f8abe16656e3db68d0482869dbd07bcf91f6f505b03",
+          "size": 1372160
+        },
+        {
+          "path": "vorbis.dll",
+          "sha256": "bd480de7e5f08af529f37fa92adffe1dd52a7182b5b7710dfafca1b1d74c4848",
+          "size": 1097728
+        },
+        {
+          "path": "vorbisenc.dll",
+          "sha256": "8069b3118fa4de83bb49ff3b3483dd8a6dcbeb91f0a1ae31c703c77376827b80",
+          "size": 974848
+        },
+        {
+          "path": "vorbisfile.dll",
+          "sha256": "7abb33a0814832a2a4186ed329d5553f908c97580ff5feac9a1214d073953af8",
+          "size": 32768
+        },
+        {
+          "path": "xiph_license.txt",
+          "sha256": "502e3f12fcc715c718ebc36621c0b556824a014da757a8f51c82511b812c0b67",
+          "size": 1549
+        },
+        {
+          "path": "chimera/lua/global/init.lua",
+          "sha256": "1801af9f969eecdd36b9a47ef411770fa0f0d7b8de4511e75f95feb01a37fa8e",
+          "size": 3282
+        },
+        {
+          "path": "chimera/lua/global/rend.lua",
+          "sha256": "c6a81a6d3952a95a7e77738c8ca9e9349cd642898c5bfd802854003055c46ed1",
+          "size": 2073
+        },
+        {
+          "path": "content/1024editbox.ksml",
+          "sha256": "a2dd24fde6f245b4618d0d7de1bca8a0c6b8f9f8046412b09e5845c45854c8a2",
+          "size": 738
+        },
+        {
+          "path": "content/1024log.ksml",
+          "sha256": "f564e682e6bac55e95c8e9d47059b4d3a7d590325f68f8717c0bf23e7550f5b5",
+          "size": 652
+        },
+        {
+          "path": "content/1050editbox.ksml",
+          "sha256": "37b3857a4b6a6f2097e32bd0459e2a6d3f3cf3bccd41176a60b1e80144795525",
+          "size": 742
+        },
+        {
+          "path": "content/1050log.ksml",
+          "sha256": "236beaf83b5766989295bcaa535ed982310dabf66a34a3f9194ee51409dc8db5",
+          "size": 652
+        },
+        {
+          "path": "content/1080editbox.ksml",
+          "sha256": "b55156303f38c7f0c0cf2d98a37ebbd49a8e26202d3af210fc7777e69c423806",
+          "size": 744
+        },
+        {
+          "path": "content/1080log.ksml",
+          "sha256": "b399a8cb7d3e5c48dcdea602dae35b49fe8efb39c3128796f32b9e106747a60a",
+          "size": 652
+        },
+        {
+          "path": "content/1200editbox.ksml",
+          "sha256": "94aac6668b2f94b564a054f501dc415fcfd1c3033f0eab643dea3c33b32513c9",
+          "size": 744
+        },
+        {
+          "path": "content/1200log.ksml",
+          "sha256": "88ce091937f13769055d3d97d0316ac77f485bd467638a80b6f62513a782ccc0",
+          "size": 652
+        },
+        {
+          "path": "content/1440editbox.ksml",
+          "sha256": "a1c75aabe4b721111bf31abf47aeb1d07744ee121e48ad978efb9b047fcf80ae",
+          "size": 744
+        },
+        {
+          "path": "content/1440log.ksml",
+          "sha256": "cbc243cc9ad25f8253b256e408d4843a1d77c5242f3840783a711b5ca96e1c7b",
+          "size": 652
+        },
+        {
+          "path": "content/1600editbox.ksml",
+          "sha256": "5edb1a0987bf503a35a21d3f4a24db28f221b1839bc8c0014bcd0091e27d3898",
+          "size": 744
+        },
+        {
+          "path": "content/1600log.ksml",
+          "sha256": "6be5f8419ec82e0c6531c5a747d42d0ef42e898340b0c0989c5cd6aadddb40dd",
+          "size": 652
+        },
+        {
+          "path": "content/2160editbox.ksml",
+          "sha256": "b13ead0eb38cb5afea7a2f1448a0f4bb5b5ce481472de456478e584d97ce6bfa",
+          "size": 744
+        },
+        {
+          "path": "content/2160log.ksml",
+          "sha256": "75994bd7dfd964b1d3c5e5420fea7c40eac33aba961cc5e2b034def820bf6d71",
+          "size": 654
+        },
+        {
+          "path": "content/480editbox.ksml",
+          "sha256": "76cd14b4f460d91363607b4de77f0c82949c80553397e637e9caed261035473c",
+          "size": 726
+        },
+        {
+          "path": "content/480log.ksml",
+          "sha256": "b4ffafd5102fa62b91776d24eecf249c049e2ce03cb6ae7db0c908b881d6a8d2",
+          "size": 648
+        },
+        {
+          "path": "content/576editbox.ksml",
+          "sha256": "d248e9ac899d9573b12ae16563d9423c32a6fa7b04524ea418a3fbaa2bd0060e",
+          "size": 730
+        },
+        {
+          "path": "content/576log.ksml",
+          "sha256": "1840f0497bfb74fcbac4661b6b3bfeb90bd5c3f2cd0ae7813f512d8f85309bc9",
+          "size": 650
+        },
+        {
+          "path": "content/600editbox.ksml",
+          "sha256": "0d4938795dc013674ee5e15cd9009e7fc6dcdac1aa940fb4b0043dd743ed21ff",
+          "size": 730
+        },
+        {
+          "path": "content/600log.ksml",
+          "sha256": "c8c88bd442cfb32451ca1e65d4a9133800dd354c95ba6ddd7352be4f47c88b77",
+          "size": 650
+        },
+        {
+          "path": "content/720editbox.ksml",
+          "sha256": "c34a88d6cad7bdc50793881f883b0bbb1db6fa4d25e06f62ab1fa5d1dc138a9f",
+          "size": 734
+        },
+        {
+          "path": "content/720log.ksml",
+          "sha256": "c40e6f0772b873b765fca1e572df892b034a872559f01cbc5d693c241b417b84",
+          "size": 652
+        },
+        {
+          "path": "content/768editbox.ksml",
+          "sha256": "9c00f3ef7fa93beae6e06ec25f6b42e374d9b233582cea2a8d00c003d6bdcac5",
+          "size": 734
+        },
+        {
+          "path": "content/768log.ksml",
+          "sha256": "597fb7723bd928c463a7c3131347ebd7634ca021f647069c76db5f07bdb45e8a",
+          "size": 652
+        },
+        {
+          "path": "content/864editbox.ksml",
+          "sha256": "bac460332fe549800016a9b567b64a438e7122f85e29caac1ea66a5663359b43",
+          "size": 736
+        },
+        {
+          "path": "content/864log.ksml",
+          "sha256": "717d6bba2bc7173e3e07493a39646a3b6100720d0b6509825e49f584d86f764a",
+          "size": 652
+        },
+        {
+          "path": "content/900editbox.ksml",
+          "sha256": "0662ff8dbe6fe6a4a896f6cd930259744ae6404e615057bd283b58085b397c18",
+          "size": 738
+        },
+        {
+          "path": "content/900log.ksml",
+          "sha256": "cc2973dc55ac7f9b9e4bf9fa1165f6207a2655eb7bd3927f6f44c4e1835927d2",
+          "size": 652
+        },
+        {
+          "path": "content/960editbox.ksml",
+          "sha256": "82c71bfc679a09a4fd24a9f635a3b8ea7e15b84063a7f008b73b595c532f64e6",
+          "size": 736
+        },
+        {
+          "path": "content/960log.ksml",
+          "sha256": "8b77443dd959cbcea8904599557ee54c9431f7da26a847df4dfd8f1ca818d4c0",
+          "size": 652
+        },
+        {
+          "path": "content/Gallery/editbox1024.PNG",
+          "sha256": "1fe72fb3c2e9df8b29b9fcb7b58aadd463b9d3c10364584968474c35eacd3c35",
+          "size": 720
+        },
+        {
+          "path": "content/Gallery/editbox1050.png",
+          "sha256": "d4a09af4288695fb0c4d5eff8a2bb299ba4de0332482229b6d875da9ea0291ed",
+          "size": 339
+        },
+        {
+          "path": "content/Gallery/editbox1080.png",
+          "sha256": "1285e02f8a9b396032d42a71b2672e2dccafa62b734ca744dc9034f3b38d23b9",
+          "size": 351
+        },
+        {
+          "path": "content/Gallery/editbox1200.PNG",
+          "sha256": "542ce7dbb6cfc90626db2f3739ac5ff991f17d19e4d645d6d81ded547e6b76ed",
+          "size": 1010
+        },
+        {
+          "path": "content/Gallery/editbox1440.png",
+          "sha256": "7b87cda45da5ce43c8854d43359053cfd2b37118c1c58dbfe70e070540d855df",
+          "size": 402
+        },
+        {
+          "path": "content/Gallery/editbox1600.png",
+          "sha256": "7b87cda45da5ce43c8854d43359053cfd2b37118c1c58dbfe70e070540d855df",
+          "size": 402
+        },
+        {
+          "path": "content/Gallery/editbox2160.png",
+          "sha256": "14c087874f635b29d5abd584387e1d891353137d2065af66423a3356288c6b67",
+          "size": 456
+        },
+        {
+          "path": "content/Gallery/editbox480.PNG",
+          "sha256": "2fb4ba7e797a5e7317d5f19a80de2f427f2c7ea857f89796bad4d0f177c6f5cd",
+          "size": 539
+        },
+        {
+          "path": "content/Gallery/editbox576.PNG",
+          "sha256": "4807d62e04f3e3800f3c9cdcf5e6d6939c1e35f8c86a0114f005f8001fc94631",
+          "size": 611
+        },
+        {
+          "path": "content/Gallery/editbox600.PNG",
+          "sha256": "4807d62e04f3e3800f3c9cdcf5e6d6939c1e35f8c86a0114f005f8001fc94631",
+          "size": 611
+        },
+        {
+          "path": "content/Gallery/editbox720.PNG",
+          "sha256": "ec63086b78c5fec6c6cc8acd17bf38b6f7d1a8bbee29cde54594ebd82df6ba27",
+          "size": 691
+        },
+        {
+          "path": "content/Gallery/editbox768.PNG",
+          "sha256": "e1232c9296488a12ff9bc3b9f9fafbb44827bc919e0579dbd403e66af4565f0c",
+          "size": 692
+        },
+        {
+          "path": "content/Gallery/editbox864.PNG",
+          "sha256": "ec63086b78c5fec6c6cc8acd17bf38b6f7d1a8bbee29cde54594ebd82df6ba27",
+          "size": 691
+        },
+        {
+          "path": "content/Gallery/editbox900.PNG",
+          "sha256": "62f64dd7d2380eb774d5a8068109744adab0a1ded055d66356c72631c0e265d8",
+          "size": 730
+        },
+        {
+          "path": "content/Gallery/editbox960.PNG",
+          "sha256": "243fa1d1e18782fbee218e1077a7204d964c68cf4eea2eba815a3bdec42ffad9",
+          "size": 713
+        },
+        {
+          "path": "controls/chimera.dll",
+          "sha256": "6e597ff2f1713825f12a28bb1101dcdb318c65160a79bfe08fe574a32c7ff634",
+          "size": 1152512
+        },
+        {
+          "path": "controls/Controls.dll",
+          "sha256": "ab96837c2886a701a79179be6f98b5ae53e4972ef5403592ce625514767af646",
+          "size": 512000
+        },
+        {
+          "path": "controls/QTypePro-CondBook.ttf",
+          "sha256": "a300a4e8ce59a1bbfc2ff9aa9d28b135d74ce54a850234f160570b385e4c7590",
+          "size": 115828
+        },
+        {
+          "path": "controls/spv3.4_extras.dll",
+          "sha256": "309aa04ff13c30867b46bfcfdca069ff72406a3234632d8f478b3c60f9cc000c",
+          "size": 214016
+        },
+        {
+          "path": "controls/spv3_borderless.dll",
+          "sha256": "e2fefde20a24f9467c2a11d2ea778a1f8b9bb801a98b40af0b0ea3b0d3685691",
+          "size": 4096
+        },
+        {
+          "path": "controls/spv3_discord.dll",
+          "sha256": "0512f32d4dcd113d69295cf957976e33af9d386fe2060e3c52ffcecb36e0cebd",
+          "size": 13312
+        },
+        {
+          "path": "controls/spv3_physics.dll",
+          "sha256": "98ec52433cf1dbcd70888d952618720441c770105c0e8c1bf0d416ef400ae298",
+          "size": 1039360
+        },
+        {
+          "path": "controls/spv3_sharp_text.dll",
+          "sha256": "3118b482f58b2bbf904450c6b6e665c2fba0d2fc4968d8964a8a9abc4e0b151e",
+          "size": 1024
+        },
+        {
+          "path": "controls/spv3_hires/counter_number_schematics.shb",
+          "sha256": "351b85029cd6feacc879101dad6823f3329048bdd5df1060e78c0ac732a4219b",
+          "size": 4194592
+        },
+        {
+          "path": "licenses/Apache-2.0.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "size": 11358
+        },
+        {
+          "path": "licenses/GPL-3.0.txt",
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+          "size": 35149
+        },
+        {
+          "path": "licenses/LGPL-2.0.txt",
+          "sha256": "681e386e44a19d7d0674b4320272c90e66b6610b741e7e6305f8219c42e85366",
+          "size": 25381
+        },
+        {
+          "path": "licenses/LGPL-2.1.txt",
+          "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+          "size": 26530
+        },
+        {
+          "path": "licenses/THIRD_PARTY_NOTICES.txt",
+          "sha256": "3487ea6a0626afbcb57d4fdfad201a04e7f4653611572a8732ebdee4f87902cb",
+          "size": 4135
+        },
+        {
+          "path": "licenses/box3d/LICENSE.txt",
+          "sha256": "da5e31a26bf3cfd5ba5c96d6823e480128c81e76c107ef9d3ee5d94789184b90",
+          "size": 1067
+        },
+        {
+          "path": "licenses/crashrpt/LICENSE.txt",
+          "sha256": "da3280abd4802e3796d04f8334dc53b9acf245d43814c37dcadb75ea2e094a66",
+          "size": 1694
+        },
+        {
+          "path": "licenses/mcc_box3d_physics/LICENSE.txt",
+          "sha256": "a4babf665f132ad0b195c9eaaa5c09c4ef279eb7eb890be207368fddbeb94872",
+          "size": 1083
+        },
+        {
+          "path": "licenses/spv3/LICENSE.txt",
+          "sha256": "43d2ec86d5f3c8a42f7c751f5cca9964a371edb8de435f98f9bc608d4ce0fb0e",
+          "size": 1070
+        },
+        {
+          "path": "licenses/spv3_loader_hxe/LICENSE.txt",
+          "sha256": "9013d48ebbc0303733a7103bad2fa949970e84916ae62b72e169513abfe01a48",
+          "size": 865
+        },
+        {
+          "path": "linux/Install SPV3 on Steam Deck.desktop",
+          "sha256": "3bde23f37f7d3c31a62328120f6aac90368b5aa012e13879eaa76b045975c114",
+          "size": 241
+        },
+        {
+          "path": "linux/install_steamdeck.sh",
+          "sha256": "8112d731e39490eae91c7294e5716eea8c289cc0fdc7f2a47664a49779fff9a7",
+          "size": 21032
+        },
+        {
+          "path": "linux/README.txt",
+          "sha256": "82cd2f08f7ae9cba5243e14ab84e9b5fba4c09f2dc38ed89116e25095380780e",
+          "size": 2409
+        },
+        {
+          "path": "linux/art/home.jpg",
+          "sha256": "a300af3806eb695f17d33944a59d756882bca5e8438dbf47f6a7004c05490852",
+          "size": 116676
+        },
+        {
+          "path": "linux/art/icon.png",
+          "sha256": "eaba3faf86e67f63ac002290f044ada4e92d90698b4192d0a7cc2f3d4d8c8e6c",
+          "size": 50407
+        },
+        {
+          "path": "linux/art/logo.png",
+          "sha256": "42a9738b25a296c1919eea39567b561896d04234368bf6b287722828a8a1c166",
+          "size": 7166
+        },
+        {
+          "path": "shaders/EffectCollection_ps_1_1.enc",
+          "sha256": "04f07f43d80481c46355ed0bfe28fb27d9782c9da23e1dc9283895c0dfe4bda0",
+          "size": 51988
+        },
+        {
+          "path": "shaders/EffectCollection_ps_1_4.enc",
+          "sha256": "d894bfff5d9006dffd4a098c7f82889f1657e49a5f2c98e404b76ead33e46d66",
+          "size": 80977
+        },
+        {
+          "path": "shaders/EffectCollection_ps_2_0.enc",
+          "sha256": "f885b88fb2ba1408a83586e4064e475252ee5c1d1aa6313c32b117eb45e48b7a",
+          "size": 106405
+        },
+        {
+          "path": "shaders/EffectCollection_ps_2_a.enc",
+          "sha256": "3c9a22f3f7f88cac0b6e1319d508a296be91035aaddd6f6ceba3d34140e0349d",
+          "size": 3526867
+        },
+        {
+          "path": "shaders/EffectCollection_ps_2_b.enc",
+          "sha256": "21dc0673d855580aadbd35df2ec335069e56306abf10cededc9432266a852cf6",
+          "size": 3560147
+        },
+        {
+          "path": "shaders/gbuffer_shaders.shd",
+          "sha256": "babba62bb48b8c521c6cdf4bb9dd70e6466f1d96939c021c0c5cf6d1a843ebe6",
+          "size": 40588
+        },
+        {
+          "path": "shaders/pp_shaders.shd",
+          "sha256": "3e9cc591d1b77d9b52eeed2d301e3c556396361ee17bd58508efc4155067f72e",
+          "size": 37557
+        },
+        {
+          "path": "shaders/vsh.enc",
+          "sha256": "46fbca39b8a1ab4b5beb8c2fc5d9c9eb2be0ce2a68cd4ab29b9e9751e4ae325b",
+          "size": 38201
+        },
+        {
+          "path": "shaders/vsh_OS.enc",
+          "sha256": "0e8aee108de6feaa824f1da3017c5478e35ff92d56cf25704b7d4bf3b041220d",
+          "size": 36577
+        },
+        {
+          "path": "README.txt",
+          "sha256": "ecab72d8408f976b45cb1629fd803782d85b913f18d0eafbb9e17ced7799272a",
+          "size": 221
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_resources_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/5pu1l3cb7ee7pa5/SPV3.4_resources_2026-12-13.zip/file",
+      "sha256": "9a646c8fc944d07cd31ebb9f850cd95693b78dd8256118dc57411edf2bba0676",
+      "size": 1244819881,
+      "files": [
+        {
+          "path": "maps/bitmaps.map",
+          "sha256": "50238d826d5f295bce8eee6d30172dc8a0fb409f967d7ee93abb4b9f51189d63",
+          "size": 2061280753
+        },
+        {
+          "path": "maps/loc.map",
+          "sha256": "6340345a6853290755f8c4a84dd2beb8da50e77ad0c23c6f814506d5872cb1eb",
+          "size": 923240
+        },
+        {
+          "path": "maps/sounds.map",
+          "sha256": "6392e071cfa28177d5c9490caec9dfa4dfe717a121f99285bc9c41faf45e9512",
+          "size": 628546085
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_covieship_flood_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/oludby9qq9mlqjo/SPV3.4_map_spv3_covieship_flood_2026-12-13.zip/file",
+      "sha256": "7c9fb402c482248cc602b0c0fa21e1af4aa238710593058e42f7c1f4b7c6f972",
+      "size": 115950963,
+      "files": [
+        {
+          "path": "maps/spv3_covieship_flood.yelo",
+          "sha256": "29e2d722123f18da5efaab093e0caddcf7aeb3ed041993cc684392658fe376da",
+          "size": 413551902
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_covieship_spartan_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/kif9kb6musd11uq/SPV3.4_map_spv3_covieship_spartan_2026-12-13.zip/file",
+      "sha256": "bce10010d39acabdd76b45685989fbaaab29bb179acddbd77d55805ab1686da2",
+      "size": 118149971,
+      "files": [
+        {
+          "path": "maps/spv3_covieship_spartan.yelo",
+          "sha256": "bb0d616b77498e40f7b40f2d1d759bbf7913041906c3ba4ed95d61d6d9b3d70b",
+          "size": 414218012
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_engine_covenant_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/xgeihiucobirtvu/SPV3.4_map_spv3_engine_covenant_2026-12-13.zip/file",
+      "sha256": "cbdc1c5207e646a1f69b6421be094eb33d585b6abb5fcff6447ddcb60ca4bba9",
+      "size": 136151289,
+      "files": [
+        {
+          "path": "maps/spv3_engine_covenant.yelo",
+          "sha256": "4d92a4afed8b080ec2e32c99a545d4c41a3252d8429bd2b826cab524ade0ed81",
+          "size": 415266323
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_engine_flood_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/k25ztv047wp8z4n/SPV3.4_map_spv3_engine_flood_2026-12-13.zip/file",
+      "sha256": "91acda0cc185ed065329a4373068fb77a5786bc58195bbe60ef8e8a9cb195819",
+      "size": 159640301,
+      "files": [
+        {
+          "path": "maps/spv3_engine_flood.yelo",
+          "sha256": "8c6df8b3ffae8e235999d46428eda3b0c9b449f91df5cfa1a9a15b7bd42a5c87",
+          "size": 509284234
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_engine_spartan_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/562ej0vfy9348fc/SPV3.4_map_spv3_engine_spartan_2026-12-13.zip/file",
+      "sha256": "f0a98d10c456cdbc354186770e535a5806d815cdd0e199f03d540b549c3fba2e",
+      "size": 147573951,
+      "files": [
+        {
+          "path": "maps/spv3_engine_spartan.yelo",
+          "sha256": "83542f55acace3a0408c0fc628eaeb196068649c9164fdc910b3cba5c743db10",
+          "size": 474394135
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_lobby_flood_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/lulihxda5a7fb97/SPV3.4_map_spv3_lobby_flood_2026-12-13.zip/file",
+      "sha256": "40a0654bcaa86cf954ff279e5fd75f487926008f558021b62484617862313d34",
+      "size": 102634990,
+      "files": [
+        {
+          "path": "maps/spv3_lobby_flood.yelo",
+          "sha256": "bd64723e427421eebfd6e92b56f2e09e9df5f0fb49802c89c5af1c7241d8f94b",
+          "size": 393316578
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_lobby_spartan_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/m39j3yhw0qw2kio/SPV3.4_map_spv3_lobby_spartan_2026-12-13.zip/file",
+      "sha256": "178fa500c42ebdac47d25be52f9961be49a0334b026448efd4830adb6523c8b5",
+      "size": 105928904,
+      "files": [
+        {
+          "path": "maps/spv3_lobby_spartan.yelo",
+          "sha256": "f5774dea159c035cf1e0d6ed5129c08ca8420aa086b8f82a333588661d1faf2a",
+          "size": 395230820
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_lumoria_a_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/52zafdoj8e8f1yl/SPV3.4_map_spv3_lumoria_a_2026-12-13.zip/file",
+      "sha256": "f5f99aa89b6891d1099927c514168ddb3ca1f2ed430dbadb1aedaffb80d44aaa",
+      "size": 164632827,
+      "files": [
+        {
+          "path": "maps/spv3_lumoria_a.yelo",
+          "sha256": "76e6e80a82c4a32fc937ba52157ad7786769ffeb2c34ea3934b65bca70668958",
+          "size": 504741655
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_lumoria_b_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/9jnafa86u9ssm5n/SPV3.4_map_spv3_lumoria_b_2026-12-13.zip/file",
+      "sha256": "883d53df0cea0a98231f70fc26e32426d3b3401cd6a74930416c7c6d81a8a22f",
+      "size": 161060676,
+      "files": [
+        {
+          "path": "maps/spv3_lumoria_b.yelo",
+          "sha256": "ccc20fa0f5b5b2038fde7316752fc1c1fdf3c37f02f51c656607d5d3108ad4e8",
+          "size": 519530121
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_lumoria_cd_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/xytrdmj499vlt5r/SPV3.4_map_spv3_lumoria_cd_2026-12-13.zip/file",
+      "sha256": "c93abccbb3b22d66a80415d1e97abbbc4a9194a460f706a1a78cac6d579c9548",
+      "size": 161684226,
+      "files": [
+        {
+          "path": "maps/spv3_lumoria_cd.yelo",
+          "sha256": "7fa6cb7abd330b42db6bc18965093fb59e7c3f1c3a6cad1e4bc46130765fb2cd",
+          "size": 531170132
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_rockslide_flood_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/hi4oqf2ai0oy4a4/SPV3.4_map_spv3_rockslide_flood_2026-12-13.zip/file",
+      "sha256": "e9cf150634baf93d39cfc637aa30269aee9f5b4d7af84eaab199d3f93bc37eed",
+      "size": 113796667,
+      "files": [
+        {
+          "path": "maps/spv3_rockslide_flood.yelo",
+          "sha256": "e41311651468123d37f3b4687350f25f60ea38640d93d195a3951d2e84b553bf",
+          "size": 421021753
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_rockslide_spartan_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/ns0a5p9wk4rrek3/SPV3.4_map_spv3_rockslide_spartan_2026-12-13.zip/file",
+      "sha256": "4afcb15b81dc752872c0cbe106d2c393ca2b842c2e766ef4c3b7b69582a729af",
+      "size": 111148843,
+      "files": [
+        {
+          "path": "maps/spv3_rockslide_spartan.yelo",
+          "sha256": "a13603cd04f6ee32464daba428d427924bf381a5ad69888f42d633dc042ec6cc",
+          "size": 429060601
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_swamptower_flood_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/bkqa4qev41yh01b/SPV3.4_map_spv3_swamptower_flood_2026-12-13.zip/file",
+      "sha256": "eb83568a4ed7d430af6f4ad3cf5a315f1be9190e2c381a1ce805cd1524496396",
+      "size": 126409929,
+      "files": [
+        {
+          "path": "maps/spv3_swamptower_flood.yelo",
+          "sha256": "4ee4d59b4fb2e2bf9c6dba4a1294b82edec849cccc2d40e775e6e0ea122485bd",
+          "size": 423478216
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_swamptower_spartan_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/2d5to9x8pp9kdmv/SPV3.4_map_spv3_swamptower_spartan_2026-12-13.zip/file",
+      "sha256": "60908cf96a16dc373e267b00ff0cef383dba42524614a1f257202962a2998939",
+      "size": 130354150,
+      "files": [
+        {
+          "path": "maps/spv3_swamptower_spartan.yelo",
+          "sha256": "6d2d0f9e8f3ff0cc0cdacc12f1d3e9a3d84bb86c2bf4e55740a444d514482c05",
+          "size": 431600651
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3a05_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/1dumo3h3udky7hi/SPV3.4_map_spv3a05_2026-12-13.zip/file",
+      "sha256": "f7a9e27b73d3bd68aa2d1555ae131aa4c864131eda63b285bbacbbcc1f5bcb60",
+      "size": 152766668,
+      "files": [
+        {
+          "path": "maps/spv3a05.yelo",
+          "sha256": "715a9616c7aeaf9b2bcb4ee1a8703f90988066056ba5987926ec6e69621dd671",
+          "size": 380580943
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3a10_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/km0kzk3lxpxlt68/SPV3.4_map_spv3a10_2026-12-13.zip/file",
+      "sha256": "9a9f9f6c7f43415996230b5cee8bb17bdbefbd017b1a6735adedec9dc6a7ad7e",
+      "size": 208152643,
+      "files": [
+        {
+          "path": "maps/spv3a10.yelo",
+          "sha256": "449443c2d6b080fb6395986ba6c15bb8a598885294e45f0f191ca4127c64c6c5",
+          "size": 493466736
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3a30_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/x1dwcoo84u6de18/SPV3.4_map_spv3a30_2026-12-13.zip/file",
+      "sha256": "9ccf5f11bf114a69a37ad3b60d4b6ac33f1cf338369fc771999c3a7c2bd22f9d",
+      "size": 127936345,
+      "files": [
+        {
+          "path": "maps/spv3a30.yelo",
+          "sha256": "c892ccb0d21a01a54c54b0303416ea06537a8ae06611c7b6b2ce4e4592d936ba",
+          "size": 338744106
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3a50_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/on8x8fpteqy7vnc/SPV3.4_map_spv3a50_2026-12-13.zip/file",
+      "sha256": "5f586498f99c53cf1de4ed94862267260bbe2683736dd07d3d535d16dbb2bbc0",
+      "size": 163036191,
+      "files": [
+        {
+          "path": "maps/spv3a50.yelo",
+          "sha256": "99511b322c09f9dce3e7e285d129528e4e3099fbb3bb4a1e63ec338e9924032c",
+          "size": 431587283
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3b30_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/4w0e3ohcxiecjq7/SPV3.4_map_spv3b30_2026-12-13.zip/file",
+      "sha256": "7dcdd408df704942fa9281704bb5e4a7c9419fe72883826202b93cdc8ae4624f",
+      "size": 120919696,
+      "files": [
+        {
+          "path": "maps/spv3b30.yelo",
+          "sha256": "6099eb0c67f9e972655aabbad08cad5164aa6852f23348e4756b598d9577d5fe",
+          "size": 317224664
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3b30_evolved_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/2allitih6h1q5bc/SPV3.4_map_spv3b30_evolved_2026-12-13.zip/file",
+      "sha256": "e308346fa49c3b8c6695cc4ee0fd6c1382eb3591ce5af85ddb03551c18f2fcf6",
+      "size": 188447828,
+      "files": [
+        {
+          "path": "maps/spv3b30_evolved.yelo",
+          "sha256": "6f8b71e4b41ab51aa0578a35124efd18584799209b7bf753ff32a4c25453c688",
+          "size": 423209535
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3b40_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/9x8urhw5s02zxpk/SPV3.4_map_spv3b40_2026-12-13.zip/file",
+      "sha256": "58905fc1929c7a42d98c631c227972e5771c683f103349d4d1262f5de1b33661",
+      "size": 136040592,
+      "files": [
+        {
+          "path": "maps/spv3b40.yelo",
+          "sha256": "634b556aeff432796649a32cd87e13c38b4850e2876c7363477f13c6cb996c78",
+          "size": 380481257
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3c10_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/2h8e404yjfehmsm/SPV3.4_map_spv3c10_2026-12-13.zip/file",
+      "sha256": "638313ef8f287ef03d1e811d333c004a2f4e0f031d5b03532037b8d2c71fb9f4",
+      "size": 142582067,
+      "files": [
+        {
+          "path": "maps/spv3c10.yelo",
+          "sha256": "625ff408a2e708fc259b1d9b3b9bf94fad8854850808e4f9f9f3605ce66f39f0",
+          "size": 349967966
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3c20_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/lyt9effsvf89aa4/SPV3.4_map_spv3c20_2026-12-13.zip/file",
+      "sha256": "697f86f04898b9f431921df1aa869b8ee015ca99f8da6eb62e226fbd6f9969d7",
+      "size": 95837137,
+      "files": [
+        {
+          "path": "maps/spv3c20.yelo",
+          "sha256": "5e6507554feef41041a06e726e86c53214e7171b5ed90b51a84b77c85f0de962",
+          "size": 252108810
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3c40_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/d5yq3lgz55w29n7/SPV3.4_map_spv3c40_2026-12-13.zip/file",
+      "sha256": "b05e575daeaa15c19624f32e4aabdc4edd15ca807b21d105ada21d065901dad2",
+      "size": 137406866,
+      "files": [
+        {
+          "path": "maps/spv3c40.yelo",
+          "sha256": "3af71d3d624a9de56f905b16539fb2250ae82dfd9e419a648381893ecabcdfaa",
+          "size": 378858118
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3d20_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/y9hd5kzwec77avn/SPV3.4_map_spv3d20_2026-12-13.zip/file",
+      "sha256": "3ab4a6afd31b38368455159f78c97fbffdacb9a26998b054c718945ca22971f2",
+      "size": 116747714,
+      "files": [
+        {
+          "path": "maps/spv3d20.yelo",
+          "sha256": "837cbda128e02c3621da8a5aa53fe55fd5d1a4b995845eac31183366d454a9e7",
+          "size": 288809777
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3d25_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/n9gwtyxfzldjsz1/SPV3.4_map_spv3d25_2026-12-13.zip/file",
+      "sha256": "49e40d769fc6e155aef42763e0e46dc1c26426ad0a1ae44769a97a37857c4b5b",
+      "size": 146451994,
+      "files": [
+        {
+          "path": "maps/spv3d25.yelo",
+          "sha256": "8602407b40d29d65b51af47092960c74ba0e603b81c124b7ffef8753b7c454ee",
+          "size": 377980134
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3d30_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/bysnh4hf2zrlpxx/SPV3.4_map_spv3d30_2026-12-13.zip/file",
+      "sha256": "0d459d53fdb3fb2e5e9e300c8274a4a554a84c7c754fe7c6f0d267ee1c2a916c",
+      "size": 123627121,
+      "files": [
+        {
+          "path": "maps/spv3d30.yelo",
+          "sha256": "591a3d79e4b807ee424191b70db13896d3fbb495afef2b660dd3d7337eec290e",
+          "size": 313611759
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3d30_evolved_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/j7rpwfr71kdmxvf/SPV3.4_map_spv3d30_evolved_2026-12-13.zip/file",
+      "sha256": "3b4b114269209ce757bbd9752153ab9b994536634043ecef47ea6f81922cb4c3",
+      "size": 169448694,
+      "files": [
+        {
+          "path": "maps/spv3d30_evolved.yelo",
+          "sha256": "b76c727b7ead952b983e76bf19ecc91d37d97b21d6f416ee46092e155ae2e90b",
+          "size": 401079556
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3d40_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/9btt8m2d9wbxgh4/SPV3.4_map_spv3d40_2026-12-13.zip/file",
+      "sha256": "a011c9f13dc5e30e7558effda2cd7aa2261c7d3e3eb9170312b317eb65accbf3",
+      "size": 218504974,
+      "files": [
+        {
+          "path": "maps/spv3d40.yelo",
+          "sha256": "64da3deed4b164eded69b3fdf723762c262599e90ca4b8a9ca254e03afa22580",
+          "size": 541548530
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_ui_2026-12-13.zip",
+      "url": "https://www.mediafire.com/file_premium/e6y81vj4sl38zor/SPV3.4_map_ui_2026-12-13.zip/file",
+      "sha256": "00730c6bff8f9d04c477e8cceeb8c515c7e9e613b52cd52a4f594d32ce2affe6",
+      "size": 67909769,
+      "files": [
+        {
+          "path": "maps/ui.yelo",
+          "sha256": "ffe553e2b25bfc278a6a234780bebba4d84b077fc1763bb2698339a9c96b62cc",
+          "size": 553281607
+        }
       ]
     }
   ]

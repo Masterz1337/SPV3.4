@@ -59,6 +59,12 @@ For these files leave `"url": ""` in their lines. The launcher sends manual play
 latest release with their exact names. (Two files with the same name in different folders: give one of them its own
 `"url"`, the file's download link from the release page.)
 
+### 3b. Or keep small files in this repository
+
+Instead of a release, a small file can go in [`updates/`](updates/README.md): one dated folder per update, laid out
+like the SPV3 folder (e.g. `updates/2026-12-14/controls/spv3.4_extras.dll`). Give its line the raw link as its
+`"url"`: `https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updates/2026-12-14/controls/spv3.4_extras.dll`.
+
 ### 4. Upload the big map files to MediaFire
 
 1. Upload the map to the SPV3 MediaFire account.

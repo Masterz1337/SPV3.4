@@ -1,11 +1,13 @@
 {
   "_about": "Read by the SPV3.4 launcher when it opens (if 'Check for News and Updates' is on). message = the news bar text (message_link = what clicking it opens). files = path + SHA-256 of each released program file: files on a player's PC that differ are shown as an update to download from update_page and save into their SPV3 folder. latest_launcher = newest SPV3.4.exe version.",
-  "message": "SPV3.4 beta build (Dec 13) is out. New install? Click here for the full download. Already have it? See the UPDATES bar below.",
+  "message": "Ragdoll update (Dec 14): no more ragdolls for units killed in a vehicle seat or in their sleep. See the UPDATES bar below. New install? Click here for the full download first.",
   "message_link": "https://www.mediafire.com/file_premium/z8j2wl98yufcasb/SPV3.4_2026-12-13.zip/file",
   "latest_launcher": "0.25",
   "update_page": "https://github.com/Masterz1337/SPV3.4/releases/latest",
-  "update_notes": "SPV3.4 beta build of Dec 13: base files, resource maps and every map, each in its own zip.",
-  "files": [],
+  "update_notes": "Dec 14: SPV3.4 Extras v0.44 (controls\\spv3.4_extras.dll). Units that die in a vehicle seat, and AI killed while asleep (e.g. sleeping Grunts), now play Halo's own death animation instead of ragdolling. Everything else is the Dec 13 beta build.",
+  "files": [
+    { "path": "controls/spv3.4_extras.dll", "sha256": "3313c9c52f409fca1e1e9e60a8c2a2eb99eed6b1dc1968a5aea86b81554a3755", "size": 215040, "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updates/2026-12-14/controls/spv3.4_extras.dll" }
+  ],
   "packages": [
     {
       "name": "SPV3.4_base_2026-12-13.zip",

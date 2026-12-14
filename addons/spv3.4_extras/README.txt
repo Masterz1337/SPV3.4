@@ -1,4 +1,4 @@
-SPV3.4 Extras v0.36
+SPV3.4 Extras v0.44
 ===============================
 
 (Formerly "SPV3 Sharp Text".)

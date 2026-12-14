@@ -876,8 +876,14 @@ static i32 WINAPI hook_set_psconst(void *dev, u32 start, const float *data, u32 
     }
     return r;
 }
+static i32 write_bytes(u32 addr, const u8 *b, u32 n);
+static i32 jmp_patch(u32 at, void *to, u32 len);
+static i32 match(u32 addr, const u8 *b, u32 n);
+__declspec(dllimport) u32 WINAPI GetTickCount(void);
+#include "spv3_gbatch.c"
 static void hook_device(void *dev) {
     void **vt = *(void ***)dev; i32 a, b, c;
+    gb_hook(dev);
     if (vt[65] == (void *)hook_set_texture && vt[109] == (void *)hook_set_psconst && (!g_aniso || vt[69] == (void *)hook_set_sampler)) return;
     a = hook_slot(vt, 65, (void *)hook_set_texture, (void **)&g_orig_set_texture);
     b = g_aniso ? hook_slot(vt, 69, (void *)hook_set_sampler, &g_orig_sampler_fn_ptr) : 1;
@@ -2026,10 +2032,14 @@ typedef struct {
 static RdBody g_rd[RD_MAX_BODIES];
 static u32 g_rd_alive[4096];   /* id of the living unit last seen in each object slot */
 static u32 g_rd_pend[4096];    /* id of a unit playing its death animation */
+static u8 g_rd_seated[4096];   /* 1 if that living unit was in a vehicle seat (attached to a parent object) last tick */
+static i32 g_rd_skip_seated = 1, g_rd_skipped_seated = 0;
+static u8 g_rd_slept[4096];    /* 1 if that living unit's AI was asleep (actor action = sleep) last tick */
+static i32 g_rd_skip_asleep = 1, g_rd_skipped_asleep = 0;
 static i32 g_rd_pend_tick[4096], g_rd_pend_last[4096];
 static i32 g_rd_full_logged = 0, g_rd_dll_tried = 0, g_rd_anim_logged = 0, g_rd_kicks = 0, g_rd_rewakes = 0;
 static i32 g_rd_on = 0, g_rd_max = 12, g_rd_started = 0, g_rd_skipped = 0, g_rd_ticks = 0, g_rd_substeps = 4;
-static i32 g_rd_wait_anim = 1, g_rd_objects = 1, g_rd_react = 1, g_rd_props = 1;
+static i32 g_rd_wait_anim = 0, g_rd_objects = 1, g_rd_react = 1, g_rd_props = 1;
 static float g_rd_anim_portion = 0.7f; static i32 g_rd_anim_max_ticks = 30 * 4;
 static i32 g_rd_player_at_once = 1; static float g_rd_air_vz = 0.03f;
 static float g_rd_prop_size = 2.0f, g_rd_prop_push = 3.2f;
@@ -2070,6 +2080,8 @@ static void(__cdecl *sp_prop_remove)(i32);
 static void(__cdecl *sp_cache_start)(const char *, const char *);
 static void(__cdecl *sp_cache_poll)(void);
 static void(__cdecl *sp_set_mass_scale)(float);   /* optional (spv3_physics 0.18+) */
+static void(__cdecl *sp_set_looseness)(float);    /* optional (Dec 2026 build) */
+static float g_rd_looseness = 1.6f, g_rd_body_weight = 0.6f;
 static i32(__cdecl *sp_plant_add)(u32, const float *, float, float, float, float);   /* optional (plants, v0.39) */
 static void(__cdecl *sp_plant_blast)(i32, const float *, float, float, float);
 static i32(__cdecl *sp_plant_get)(i32, float *);
@@ -2078,6 +2090,17 @@ static void(__cdecl *sp_plant_remove)(i32);
 static i32 g_rd_rig_cache_tag[64], g_rd_rig_cache_rig[64], g_rd_rig_cache_n = 0;
 
 static i32 rd_ok_ptr(const void *p) { return (u32)p >= 0x40000000u && (u32)p < 0x41C00000u; }
+/* Actor data (haloce.exe): array pointer at 0x81b8a0, 0x724 bytes per actor; the unit's actor handle is at unit +0x1F4.
+ * Actor +0x6C is the current action: actor_set_action (0x40d8d0) indexes its handler table at 0x5f3768 with it,
+ * and that table's names run none(0), sleep(1), alert(2), fight(3)... (checked in haloce.exe, Dec 14 2026). */
+#define RD_ACTORS 0x81b8a0u
+static i32 rd_unit_asleep(u8 *obj) {
+    u32 actor = *(u32 *)(obj + 0x1F4), idx = actor & 0xFFFF; u8 *t = *(u8 **)RD_ACTORS, *a;
+    if (actor == 0xFFFFFFFFu || !rd_ok_ptr(t) || idx >= *(u16 *)(t + 0x20)) return 0;
+    a = *(u8 **)(t + 0x34) + idx * 0x724;
+    if (!rd_ok_ptr(a) || *(u16 *)a != (u16)(actor >> 16)) return 0;
+    return *(i16 *)(a + 0x6C) == 1;
+}
 static u8 *rd_tag_data(u32 tag_id) {
     u32 *h = (u32 *)ADDR_TAG_HEADER; u8 *arr = (u8 *)h[0]; u32 n = h[3], i = tag_id & 0xFFFF; u8 *t;
     if (tag_id == 0xFFFFFFFFu || !rd_ok_ptr(arr) || i >= n) return NULL;
@@ -2108,6 +2131,7 @@ static i32 rd_load_dll(void) {
     sp_prop_add = (void *)GetProcAddress(m, "sp_prop_add"); sp_prop_blast = (void *)GetProcAddress(m, "sp_prop_blast");
     sp_cache_start = (void *)GetProcAddress(m, "sp_cache_start"); sp_cache_poll = (void *)GetProcAddress(m, "sp_cache_poll");
     sp_set_mass_scale = (void *)GetProcAddress(m, "sp_set_mass_scale");
+    sp_set_looseness = (void *)GetProcAddress(m, "sp_set_looseness");
     sp_plant_add = (void *)GetProcAddress(m, "sp_plant_add"); sp_plant_blast = (void *)GetProcAddress(m, "sp_plant_blast");
     sp_plant_get = (void *)GetProcAddress(m, "sp_plant_get"); sp_plant_awake = (void *)GetProcAddress(m, "sp_plant_awake");
     sp_plant_remove = (void *)GetProcAddress(m, "sp_plant_remove");
@@ -2122,6 +2146,7 @@ static i32 rd_load_dll(void) {
         log_line("ragdoll: spv3_physics.dll is missing functions (old version?); ragdolls off"); sp_spawn = 0; g_rd_on = 0; return 0;
     }
     sp_init(log_line, -4.0f * g_rd_gravity, g_rd_friction, g_rd_substeps);
+    if (sp_set_looseness) sp_set_looseness(g_rd_looseness);
     if (sp_cache_start && GetPrivateProfileIntA("ragdoll", "prepare_all_maps", 1, g_ini)) {
         char maps[300], cache[300]; i32 i;
         GetModuleFileNameA(NULL, maps, sizeof maps);
@@ -2711,7 +2736,7 @@ static i32 rd_start(i32 slot, u32 id, u8 *obj, u8 *nodes, i32 n, i32 rig, const 
     RdBody *B = &g_rd[slot]; float vel[3]; i32 h;
     if (B->id) rd_drop(B);
     vel[0] = *(float *)(obj + 0x68); vel[1] = *(float *)(obj + 0x6C); vel[2] = *(float *)(obj + 0x70);
-    {   RdWord *mw = rd_word_match(rd_tag_path(*(u32 *)obj), g_body_mass_scale, g_body_mass_scale_n); float ms = mw && mw->v > 0.05f ? mw->v : 1.0f;
+    {   RdWord *mw = rd_word_match(rd_tag_path(*(u32 *)obj), g_body_mass_scale, g_body_mass_scale_n); float ms = (mw && mw->v > 0.05f ? mw->v : 1.0f) * g_rd_body_weight;
         B->kick_scale = sp_set_mass_scale ? 1.0f / ms : 1.0f;   /* lighter bodies are thrown further by explosions */
         if (sp_set_mass_scale) sp_set_mass_scale(ms); }
     h = sp_spawn(rig, pose_or_null ? pose_or_null : (const float *)nodes, n, vel, slot);
@@ -2853,9 +2878,19 @@ static void ragdoll_tick(void) {
         u8 *e = arr + i * 12, *obj = *(u8 **)(e + 8), *nodes; u32 id; i32 free_slot = -1, oldest = -1, moving = 0, rig, why;
         if (!*(u16 *)e || !rd_ok_ptr(obj) || *(u16 *)(obj + 0xB4) != 0) continue;
         id = ((u32)*(u16 *)e << 16) | i;
-        if (!(*(u8 *)(obj + 0x106) & 4)) { g_rd_alive[i] = id; g_rd_pend[i] = 0; continue; }   /* alive */
+        if (!(*(u8 *)(obj + 0x106) & 4)) { g_rd_alive[i] = id; g_rd_pend[i] = 0; g_rd_seated[i] = *(u32 *)(obj + 0x11C) != 0xFFFFFFFFu; g_rd_slept[i] = g_rd_skip_asleep ? (u8)rd_unit_asleep(obj) : 0; continue; }   /* alive */
         if (g_rd_alive[i] == id) {                      /* just died: let the death animation play */
             g_rd_alive[i] = 0;
+            if (g_rd_skip_asleep && g_rd_slept[i]) {   /* killed in its sleep: keep Halo's own death */
+                g_rd_slept[i] = 0; g_rd_seated[i] = 0;
+                if (++g_rd_skipped_asleep <= 5) { char line[300]; line[0] = 0; scat(line, "ragdoll: skipped (killed while asleep) "); scat(line, rd_tag_path(*(u32 *)obj)); log_line(line); }
+                continue;
+            }
+            if (g_rd_skip_seated && (g_rd_seated[i] || *(u32 *)(obj + 0x11C) != 0xFFFFFFFFu)) {   /* died in a vehicle seat: keep Halo's own death */
+                g_rd_seated[i] = 0;
+                if (++g_rd_skipped_seated <= 5) { char line[300]; line[0] = 0; scat(line, "ragdoll: skipped (died in a vehicle seat) "); scat(line, rd_tag_path(*(u32 *)obj)); log_line(line); }
+                continue;
+            }
             if (!rd_is_corpse(obj)) continue;
             g_rd_pend[i] = id; g_rd_pend_tick[i] = g_rd_ticks; g_rd_pend_last[i] = -1;
         }
@@ -3012,8 +3047,12 @@ static void ragdoll_setup(void) {
     g_rd_gravity = ini_float("ragdoll", "gravity", 1.0f);
     g_rd_friction = ini_float("ragdoll", "body_friction", 0.8f);
     g_rd_substeps = GetPrivateProfileIntA("ragdoll", "substeps", 4, g_ini);
-    g_rd_wait_anim = GetPrivateProfileIntA("ragdoll", "play_death_animation", 1, g_ini);
+    g_rd_wait_anim = GetPrivateProfileIntA("ragdoll", "play_death_animation", 0, g_ini);
+    g_rd_looseness = ini_float("ragdoll", "looseness", 1.6f); if (g_rd_looseness < 0.5f) g_rd_looseness = 0.5f; if (g_rd_looseness > 4.0f) g_rd_looseness = 4.0f;
+    g_rd_body_weight = ini_float("ragdoll", "body_weight", 0.6f); if (g_rd_body_weight < 0.1f) g_rd_body_weight = 0.1f; if (g_rd_body_weight > 3.0f) g_rd_body_weight = 3.0f;
     g_rd_player_at_once = GetPrivateProfileIntA("ragdoll", "player_ragdoll_at_once", 1, g_ini);
+    g_rd_skip_seated = GetPrivateProfileIntA("ragdoll", "skip_vehicle_seat_deaths", 1, g_ini);
+    g_rd_skip_asleep = GetPrivateProfileIntA("ragdoll", "skip_sleeping_deaths", 1, g_ini);
     g_rd_air_vz = ini_float("ragdoll", "airborne_fall_speed", 0.03f); if (g_rd_air_vz < 0.005f) g_rd_air_vz = 0.005f;
     g_rd_anim_portion = ini_float("ragdoll", "death_animation_portion", 0.7f); if (g_rd_anim_portion < 0.05f) g_rd_anim_portion = 0.05f; if (g_rd_anim_portion > 1.0f) g_rd_anim_portion = 1.0f;
     g_rd_anim_max_ticks = (i32)(ini_float("ragdoll", "death_animation_max_seconds", 4.0f) * 30.0f); if (g_rd_anim_max_ticks < 15) g_rd_anim_max_ticks = 15;
@@ -4008,7 +4047,8 @@ static void install(HANDLE self) {
     g_ini[0] = 0; scat(g_ini, g_dir); scat(g_ini, "spv3.4_extras.ini");
     g_log[0] = 0; scat(g_log, g_dir); scat(g_log, "spv3.4_extras.log");
     load_settings();
-    log_line("---- SPV3.4 Extras v0.39 starting ----");
+    gb_setup();
+    log_line("---- SPV3.4 Extras v0.44 starting ----");
     crash_catcher_setup();
 
     if (exe != (u8 *)0x400000 || *(u32 *)(exe + 0x3C) > 0x1000) { log_line("not loaded into a Halo 1.0.10 executable; doing nothing"); return; }
