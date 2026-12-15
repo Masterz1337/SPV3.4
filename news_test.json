@@ -1,14 +1,112 @@
 {
   "_about": "TEST CHANNEL, currently a copy of news.json: launchers with news_channel=test in spv3_launcher.ini read this file and get the same news and updates as everyone else.",
-  "message": "Ragdoll update (Dec 14): no more ragdolls for units killed in a vehicle seat or in their sleep. See the UPDATES bar below. New install? Click here for the full download first.",
+  "message": "New firefight test maps (Dec 15): Covenant vs Flood on 5 maps, plus Tower Valley and Keyes Gravity Lift. See the UPDATES bar below. New install? Click here for the full download first.",
   "message_link": "https://www.mediafire.com/file_premium/z8j2wl98yufcasb/SPV3.4_2026-12-13.zip/file",
   "latest_launcher": "0.25",
   "update_page": "https://github.com/Masterz1337/SPV3.4/releases/latest",
-  "update_notes": "Dec 14: SPV3.4 Extras v0.44 (controls\\spv3.4_extras.dll). Units that die in a vehicle seat, and AI killed while asleep (e.g. sleeping Grunts), now play Halo's own death animation instead of ragdolling. Everything else is the Dec 13 beta build.",
+  "update_notes": "Dec 15 firefight test build (one zip, 1.9 GB): all 5 Covenant vs Flood maps, the 10 Spartan firefight maps, the new Tower Valley and Keyes Gravity Lift (Spartan vs Covenant), and the main menu (ui). Fixes: armor abilities (sword, VISR, speed boost, flashlight) now switch off when you die, so no extra weapon after respawning; CvF Flood drop Elite weapons; dying no longer crashes the new maps. Not in this build yet: Beach, and the Spartan vs Flood versions of Tower Valley and Keyes - their menu buttons won't load. Also still current: SPV3.4 Extras v0.44 (Dec 14 ragdoll fix).",
   "files": [
     { "path": "controls/spv3.4_extras.dll", "sha256": "3313c9c52f409fca1e1e9e60a8c2a2eb99eed6b1dc1968a5aea86b81554a3755", "size": 215040, "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updates/2026-12-14/controls/spv3.4_extras.dll" }
   ],
   "packages": [
+    {
+      "name": "SPV3.4 firefight testers 2026-12-15_1128.zip",
+      "url": "https://www.mediafire.com/file/a02vt4zgltjebdq/SPV3.4+firefight+testers+2026-12-15_1128.zip/file",
+      "sha256": "9dea95ddf3523a93795cd3178f684dabd03f3f69af8b3d48d00b0cb3b91feb2e",
+      "size": 2051287111,
+      "files": [
+        {
+          "path": "maps/spv3_rockslide_covenant.yelo",
+          "sha256": "d2c8bbcb00e2ef963ef31340291a1f609c1ea825dcfaa7382c13e522fe707718",
+          "size": 253785274
+        },
+        {
+          "path": "maps/spv3_engine_covenant.yelo",
+          "sha256": "c0e36d979b11efe950c7018acbc9f67cb689a303313a3998ab7a32693ada005c",
+          "size": 383982519
+        },
+        {
+          "path": "maps/spv3_swamptower_covenant.yelo",
+          "sha256": "f5cac6781137dd3aa03b44942ad05b066dc50e9158ad823eb39b2ab0dd88a030",
+          "size": 368152138
+        },
+        {
+          "path": "maps/spv3_lobby_covenant.yelo",
+          "sha256": "3ae9f7df9e815ec87b6736e277ed60eb6f01615d131f6719550cc5a277e0cff5",
+          "size": 401992357
+        },
+        {
+          "path": "maps/spv3_covieship_covenant.yelo",
+          "sha256": "3425a15e0a6e4fa831124bef5485237f4d53abdcf8444cee09463ca2d920b867",
+          "size": 360161555
+        },
+        {
+          "path": "maps/spv3_lobby_spartan.yelo",
+          "sha256": "542be04ad88c440db6879fe55f4c470069e6673aacd1d821e025fc495c9b5621",
+          "size": 395231902
+        },
+        {
+          "path": "maps/spv3_lobby_flood.yelo",
+          "sha256": "68df72d56e289cdb59d4a42e8e64c9c6acc4e14c13339c79db00e0414e3850f9",
+          "size": 393316833
+        },
+        {
+          "path": "maps/spv3_engine_spartan.yelo",
+          "sha256": "577bc3a7a8e5a64ed9eaa500ff1429d1b554491afc750ccd5bd43e7d9c90edee",
+          "size": 474393858
+        },
+        {
+          "path": "maps/spv3_engine_flood.yelo",
+          "sha256": "fb1a9b7cf3902083a02b18cf11ad16855107f0a1a9813408d5263a3a13acc387",
+          "size": 509284076
+        },
+        {
+          "path": "maps/spv3_covieship_spartan.yelo",
+          "sha256": "86f41231a89ec7c66798541f321363d05e00183762e1833dc72b1de0c67df502",
+          "size": 414218014
+        },
+        {
+          "path": "maps/spv3_covieship_flood.yelo",
+          "sha256": "a0176f743a0b508c3fd705fe1f4b6e53a21cda5044de337b4b0fc070ffe96fb6",
+          "size": 413551754
+        },
+        {
+          "path": "maps/spv3_rockslide_spartan.yelo",
+          "sha256": "81ad8068f37ea83157ad20194808c0aaa17399fef567b64c608c652782746a27",
+          "size": 429060259
+        },
+        {
+          "path": "maps/spv3_rockslide_flood.yelo",
+          "sha256": "758d599d2b504af2b070f0988e101bf79403ca4523be6b6aa4cabc3afa9de52f",
+          "size": 421019259
+        },
+        {
+          "path": "maps/spv3_swamptower_spartan.yelo",
+          "sha256": "0c702c92873f55f58b081c7123de2b1fcaf06beecda110030682e6ace797d0c4",
+          "size": 431600633
+        },
+        {
+          "path": "maps/spv3_swamptower_flood.yelo",
+          "sha256": "9994bd4ed834e9f5f54773f7576eb09698973a0dc6499b89310f46372afd0977",
+          "size": 423478244
+        },
+        {
+          "path": "maps/spv3_tower_spartan.yelo",
+          "sha256": "8cf9550b1e51f077bfe00d3e6547a6eccee588d22f11d4a4a46a27bb6d030a3c",
+          "size": 399788272
+        },
+        {
+          "path": "maps/spv3_keyes_spartan.yelo",
+          "sha256": "1d1d9efdd86ae9caa4f331119fa4cf58db72d0f552133870486544942e35d431",
+          "size": 463189185
+        },
+        {
+          "path": "maps/ui.yelo",
+          "sha256": "329c40fabecd0bed578da833db97921daea08d76aac55fc9cf89f2c657b64c75",
+          "size": 576280374
+        }
+      ]
+    },
     {
       "name": "SPV3.4_base_2026-12-13.zip",
       "url": "https://www.mediafire.com/file_premium/u7ayilc7fwu8ijh/SPV3.4_base_2026-12-13.zip/file",
@@ -636,97 +734,6 @@
       ]
     },
     {
-      "name": "SPV3.4_map_spv3_covieship_flood_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/oludby9qq9mlqjo/SPV3.4_map_spv3_covieship_flood_2026-12-13.zip/file",
-      "sha256": "7c9fb402c482248cc602b0c0fa21e1af4aa238710593058e42f7c1f4b7c6f972",
-      "size": 115950963,
-      "files": [
-        {
-          "path": "maps/spv3_covieship_flood.yelo",
-          "sha256": "29e2d722123f18da5efaab093e0caddcf7aeb3ed041993cc684392658fe376da",
-          "size": 413551902
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3_covieship_spartan_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/kif9kb6musd11uq/SPV3.4_map_spv3_covieship_spartan_2026-12-13.zip/file",
-      "sha256": "bce10010d39acabdd76b45685989fbaaab29bb179acddbd77d55805ab1686da2",
-      "size": 118149971,
-      "files": [
-        {
-          "path": "maps/spv3_covieship_spartan.yelo",
-          "sha256": "bb0d616b77498e40f7b40f2d1d759bbf7913041906c3ba4ed95d61d6d9b3d70b",
-          "size": 414218012
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3_engine_covenant_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/xgeihiucobirtvu/SPV3.4_map_spv3_engine_covenant_2026-12-13.zip/file",
-      "sha256": "cbdc1c5207e646a1f69b6421be094eb33d585b6abb5fcff6447ddcb60ca4bba9",
-      "size": 136151289,
-      "files": [
-        {
-          "path": "maps/spv3_engine_covenant.yelo",
-          "sha256": "4d92a4afed8b080ec2e32c99a545d4c41a3252d8429bd2b826cab524ade0ed81",
-          "size": 415266323
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3_engine_flood_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/k25ztv047wp8z4n/SPV3.4_map_spv3_engine_flood_2026-12-13.zip/file",
-      "sha256": "91acda0cc185ed065329a4373068fb77a5786bc58195bbe60ef8e8a9cb195819",
-      "size": 159640301,
-      "files": [
-        {
-          "path": "maps/spv3_engine_flood.yelo",
-          "sha256": "8c6df8b3ffae8e235999d46428eda3b0c9b449f91df5cfa1a9a15b7bd42a5c87",
-          "size": 509284234
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3_engine_spartan_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/562ej0vfy9348fc/SPV3.4_map_spv3_engine_spartan_2026-12-13.zip/file",
-      "sha256": "f0a98d10c456cdbc354186770e535a5806d815cdd0e199f03d540b549c3fba2e",
-      "size": 147573951,
-      "files": [
-        {
-          "path": "maps/spv3_engine_spartan.yelo",
-          "sha256": "83542f55acace3a0408c0fc628eaeb196068649c9164fdc910b3cba5c743db10",
-          "size": 474394135
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3_lobby_flood_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/lulihxda5a7fb97/SPV3.4_map_spv3_lobby_flood_2026-12-13.zip/file",
-      "sha256": "40a0654bcaa86cf954ff279e5fd75f487926008f558021b62484617862313d34",
-      "size": 102634990,
-      "files": [
-        {
-          "path": "maps/spv3_lobby_flood.yelo",
-          "sha256": "bd64723e427421eebfd6e92b56f2e09e9df5f0fb49802c89c5af1c7241d8f94b",
-          "size": 393316578
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3_lobby_spartan_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/m39j3yhw0qw2kio/SPV3.4_map_spv3_lobby_spartan_2026-12-13.zip/file",
-      "sha256": "178fa500c42ebdac47d25be52f9961be49a0334b026448efd4830adb6523c8b5",
-      "size": 105928904,
-      "files": [
-        {
-          "path": "maps/spv3_lobby_spartan.yelo",
-          "sha256": "f5774dea159c035cf1e0d6ed5129c08ca8420aa086b8f82a333588661d1faf2a",
-          "size": 395230820
-        }
-      ]
-    },
-    {
       "name": "SPV3.4_map_spv3_lumoria_a_2026-12-13.zip",
       "url": "https://www.mediafire.com/file_premium/52zafdoj8e8f1yl/SPV3.4_map_spv3_lumoria_a_2026-12-13.zip/file",
       "sha256": "f5f99aa89b6891d1099927c514168ddb3ca1f2ed430dbadb1aedaffb80d44aaa",
@@ -762,58 +769,6 @@
           "path": "maps/spv3_lumoria_cd.yelo",
           "sha256": "7fa6cb7abd330b42db6bc18965093fb59e7c3f1c3a6cad1e4bc46130765fb2cd",
           "size": 531170132
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3_rockslide_flood_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/hi4oqf2ai0oy4a4/SPV3.4_map_spv3_rockslide_flood_2026-12-13.zip/file",
-      "sha256": "e9cf150634baf93d39cfc637aa30269aee9f5b4d7af84eaab199d3f93bc37eed",
-      "size": 113796667,
-      "files": [
-        {
-          "path": "maps/spv3_rockslide_flood.yelo",
-          "sha256": "e41311651468123d37f3b4687350f25f60ea38640d93d195a3951d2e84b553bf",
-          "size": 421021753
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3_rockslide_spartan_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/ns0a5p9wk4rrek3/SPV3.4_map_spv3_rockslide_spartan_2026-12-13.zip/file",
-      "sha256": "4afcb15b81dc752872c0cbe106d2c393ca2b842c2e766ef4c3b7b69582a729af",
-      "size": 111148843,
-      "files": [
-        {
-          "path": "maps/spv3_rockslide_spartan.yelo",
-          "sha256": "a13603cd04f6ee32464daba428d427924bf381a5ad69888f42d633dc042ec6cc",
-          "size": 429060601
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3_swamptower_flood_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/bkqa4qev41yh01b/SPV3.4_map_spv3_swamptower_flood_2026-12-13.zip/file",
-      "sha256": "eb83568a4ed7d430af6f4ad3cf5a315f1be9190e2c381a1ce805cd1524496396",
-      "size": 126409929,
-      "files": [
-        {
-          "path": "maps/spv3_swamptower_flood.yelo",
-          "sha256": "4ee4d59b4fb2e2bf9c6dba4a1294b82edec849cccc2d40e775e6e0ea122485bd",
-          "size": 423478216
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3_swamptower_spartan_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/2d5to9x8pp9kdmv/SPV3.4_map_spv3_swamptower_spartan_2026-12-13.zip/file",
-      "sha256": "60908cf96a16dc373e267b00ff0cef383dba42524614a1f257202962a2998939",
-      "size": 130354150,
-      "files": [
-        {
-          "path": "maps/spv3_swamptower_spartan.yelo",
-          "sha256": "6d2d0f9e8f3ff0cc0cdacc12f1d3e9a3d84bb86c2bf4e55740a444d514482c05",
-          "size": 431600651
         }
       ]
     },
@@ -1009,19 +964,6 @@
           "path": "maps/spv3d40.yelo",
           "sha256": "64da3deed4b164eded69b3fdf723762c262599e90ca4b8a9ca254e03afa22580",
           "size": 541548530
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_ui_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/e6y81vj4sl38zor/SPV3.4_map_ui_2026-12-13.zip/file",
-      "sha256": "00730c6bff8f9d04c477e8cceeb8c515c7e9e613b52cd52a4f594d32ce2affe6",
-      "size": 67909769,
-      "files": [
-        {
-          "path": "maps/ui.yelo",
-          "sha256": "ffe553e2b25bfc278a6a234780bebba4d84b077fc1763bb2698339a9c96b62cc",
-          "size": 553281607
         }
       ]
     }
