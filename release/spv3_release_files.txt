@@ -59,6 +59,12 @@ licenses\mcc_box3d_physics\**
 licenses\crashrpt\**
 licenses\spv3_loader_hxe\**
 
+# ---- Steam Deck / Linux installer (linux\README.txt explains it)
+linux\install_steamdeck.sh
+linux\Install SPV3 on Steam Deck.desktop
+linux\README.txt
+linux\art\**
+
 # ---- documents
 readme.pdf
 credits.pdf

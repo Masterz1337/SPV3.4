@@ -14,6 +14,7 @@ check what SPV3 runs on their PC.
 | `addons/spv3_discord/` | SPV3 Discord Status: your mission, difficulty and time played on your Discord profile (C, one small file) |
 | `addons/sharp_text/` | SPV3 Sharp Text, the earlier version of SPV3.4 Extras. SPV3.4 ships an empty 1 KB `spv3_sharp_text.dll` in its place (it does nothing; it only replaces an old copy so it can't load) |
 | `patches/` | scripts that rebuild the two files changed from other people's programs (`haloce.exe`, OpenSauce's `dinput8.dll`) and check them against the release - see `PATCHES.md` |
+| `linux/` | the Steam Deck / Linux installer: one script that adds SPV3 to Steam with Proton and sets up Halo Custom Edition (see `linux/README.txt`) |
 | `release/` | the file list and script that make the release zip, so you can see exactly what ships |
 | `news.json` | the news line and update list the launcher reads (see `UPDATES.md`) |
 | `UPDATES.md` | how the team posts news and updated files |

@@ -182,7 +182,7 @@ try {
     foreach ($f in $entries) {
         $i++
         $name = ($top + "\" + $f.Name).Replace('\', '/')
-        Write-Progress -Activity "SPV3.4 release zip" -Status ($f.Name) -PercentComplete ([math]::Min(100, [int](100 * $done / [math]::Max(1, $total))))
+        Write-Progress -Activity "SPV3.4 release zip" -Status ($f.Name) -PercentComplete ([math]::Min(100, [int](100.0 * $done / [math]::Max(1.0, [double]$total))))
         $e = $zip.CreateEntry($name, $lvl)
         $e.LastWriteTime = $f.Time
         $in = [System.IO.File]::Open($f.Source, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)

@@ -1,8 +1,7 @@
-SHA-256 of the program files in the current SPV3.4 test build (2026-12-05), from release/spv3_release_files.txt.
-SPV3 = our code (source in this repository); PATCHED = see PATCHES.md; THIRD PARTY = shipped unchanged (see licenses/THIRD_PARTY_NOTICES.txt).
-SPV3.4.exe below is launcher 0.27 (built 2026-12-07), the build testers have; controls\spv3.4_extras.dll is v0.44 (the Dec 14 ragdoll update); the other lines are still the 2026-12-05 values.
+SHA-256 of the program files in the SPV3.4 release (2026-12-23), from release\spv3_release_files.txt.
+SPV3 = our code (source in this repository); PATCHED = see PATCHES.md; THIRD PARTY = shipped unchanged.
 
-3629718ebc8e319c24ad75c8bc8dd364ca950ab746659223b57763b9d9a193fb  SPV3         SPV3.4.exe
+08bc119a2e387bb07195f06e525c729c22941f97a6b9ab0ae417666af140a777  SPV3         SPV3.4.exe
 15a7f56213e9b2156dba5fdba0de50d4eb1c7efb74e39b9d27bed094e621db5b  PATCHED      haloce.exe
 726f2beca3ca926cb5cfc630005062431594ffbd34064f71038aff618a1203de  PATCHED      dinput8.dll
 86e39b5995af0e042fcdaa85fe2aefd7c9ddc7ad65e6327bd5e7058bc3ab615f  THIRD PARTY  msvcr120.dll
@@ -30,8 +29,8 @@ a4cef5a351cd927fa4f7940f75c8134db51779d96ef517b878cb5573b5cd9f07  THIRD PARTY  h
 918344dbe4f7758bbc3e27feb4f523f1a4c359375a2127118b96b7439727c69a  THIRD PARTY  dsoal-aldrv.dll
 ab96837c2886a701a79179be6f98b5ae53e4972ef5403592ce625514767af646  THIRD PARTY  controls\Controls.dll
 6e597ff2f1713825f12a28bb1101dcdb318c65160a79bfe08fe574a32c7ff634  THIRD PARTY  controls\chimera.dll
-3313c9c52f409fca1e1e9e60a8c2a2eb99eed6b1dc1968a5aea86b81554a3755  SPV3         controls\spv3.4_extras.dll
-75486f2e5dd3e97345651f278cebf9a1ffee2ef511ee349d4b203f98343bad5c  SPV3         controls\spv3_physics.dll
+2b1c0f03be44551bdf9ca632a1b6413e62332b67dbdac5bef3f7f306dc2eec3e  SPV3         controls\spv3.4_extras.dll
+98ec52433cf1dbcd70888d952618720441c770105c0e8c1bf0d416ef400ae298  SPV3         controls\spv3_physics.dll
 e2fefde20a24f9467c2a11d2ea778a1f8b9bb801a98b40af0b0ea3b0d3685691  SPV3         controls\spv3_borderless.dll
 0512f32d4dcd113d69295cf957976e33af9d386fe2060e3c52ffcecb36e0cebd  SPV3         controls\spv3_discord.dll
 3118b482f58b2bbf904450c6b6e665c2fba0d2fc4968d8964a8a9abc4e0b151e  SPV3         controls\spv3_sharp_text.dll

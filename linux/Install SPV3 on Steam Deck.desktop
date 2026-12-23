@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Install SPV3 on Steam Deck
+Comment=Adds SPV3 to Steam with Proton and sets up Halo Custom Edition
+Exec=bash -c 'cd "$(dirname "%k")" && bash ./install_steamdeck.sh'
+Terminal=true
+Icon=applications-games

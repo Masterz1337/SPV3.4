@@ -1,6 +1,6 @@
 # SPV3.4 launcher
 
-**Version note (2026-12-12):** the source here is launcher 0.27, the build testers have (built 2026-12-07; its fingerprint is in `RELEASE_HASHES.txt`). The next build, 0.27.1, adds a warning when the FOV is set above the calculated value and ignores a `profile\lastprof.txt` that points outside the SPV3 folder (an extracted copy of another folder could otherwise put the controller layout into the wrong profile); it will be published here when it goes out.
+**Version note (2026-12-23):** the source here is launcher 0.30 (its fingerprint is in `RELEASE_HASHES.txt`). 0.30 adds controller and mouse & keyboard presets in Settings (SPV3's layout and MCC's Halo: CE layouts, written to the Halo CE profile at launch); 0.29 stopped writing campaign-resume lines to initc.txt; 0.28 added the Install to MCC page.
 
 `SPV3.4.exe` replaces the old SPV3 loader. One C# file (`Spv3Launcher.cs`), Windows Forms, .NET Framework 4 -
 nothing to install on a normal Windows PC.

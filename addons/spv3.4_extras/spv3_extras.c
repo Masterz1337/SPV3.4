@@ -1263,6 +1263,99 @@ static i16 __cdecl campaign_index(const char *map) {
     { char line[160]; line[0] = 0; scat(line, "resume: added "); scat(line, name); scat(line, " to the campaign list as "); scat(line, key); log_line(line); }
     return (i16)i;
 }
+/* v0.46 (Dec 23 2026): Continue from the main menu.
+   Before Halo starts a map from the menu it checks that maps\<name>.map exists (_access at 0x4ccb7c,
+   in the menu's load step 0x4ccb00); if not, it silently drops the load and the menu sits on its loading
+   screen. SPV3's maps are .yelo files, so a Continue into any SPV3 map could stop there. The check now
+   also accepts maps\<name>.yelo. Both steps write to the log, so a Continue that still stalls shows
+   where it stopped. */
+typedef i32(__cdecl *access_fn)(const char *, i32);
+static char g_res_last_check[300];
+static i32 __cdecl resume_access(const char *path, i32 mode) {
+    i32 r = ((access_fn)0x5c8f36u)(path, mode), n, i, same = 1;
+    char alt[300], line[400];
+    if (!path) return r;
+    for (i = 0; i < 299 && (path[i] || g_res_last_check[i]); i++) if (path[i] != g_res_last_check[i]) { same = 0; break; }
+    if (r == 0) {
+        if (!same) { line[0] = 0; scat(line, "resume: map file check "); scat(line, path); scat(line, " -> found"); log_line(line); }
+    } else {
+        n = slen(path);
+        if (n > 4 && n < 290 && lower(path[n - 4]) == '.' && lower(path[n - 3]) == 'm' && lower(path[n - 2]) == 'a' && lower(path[n - 1]) == 'p') {
+            for (i = 0; i < n - 4; i++) alt[i] = path[i];
+            alt[i] = 0; scat(alt, ".yelo");
+            if (((access_fn)0x5c8f36u)(alt, mode) == 0) {
+                if (!same) { line[0] = 0; scat(line, "resume: map file check "); scat(line, path); scat(line, " -> not there, using "); scat(line, alt); log_line(line); }
+                r = 0;
+            } else if (!same) { line[0] = 0; scat(line, "resume: map file check "); scat(line, path); scat(line, " -> MISSING (no .map or .yelo), Halo will drop the load"); log_line(line); }
+        } else if (!same) { line[0] = 0; scat(line, "resume: map file check "); scat(line, path); scat(line, " -> MISSING"); log_line(line); }
+    }
+    for (i = 0; i < 299 && path[i]; i++) g_res_last_check[i] = path[i];
+    g_res_last_check[i] = 0;
+    return r;
+}
+__attribute__((used)) void __cdecl resume_log_load(const char *map);
+__attribute__((used)) void __cdecl resume_log_load(const char *map) {
+    char line[200]; line[0] = 0;
+    scat(line, "resume: Continue loads "); scat(line, map && map[0] ? map : "(no map name)");
+    log_line(line);
+}
+__asm__(
+    ".globl _resume_load_stub\n"
+    "_resume_load_stub:\n"
+    "    pushal\n"
+    "    pushl %eax\n"
+    "    call _resume_log_load\n"
+    "    addl $4, %esp\n"
+    "    popal\n"
+    "    pushl $0x4CBAA0\n"                  /* Halo's own 'start this map from the menu' (map name in eax) */
+    "    ret\n");
+extern void resume_load_stub(void);
+/* v0.47 (Dec 23 2026): SPV3's main-menu Continue button (ui\shell\main_menu\main_menu_item_load_fire) never calls
+   Halo's own "load saved game" function (UI function 175, 0x4a7230); its A-button handler only opens a loading
+   screen and runs the script diff_continue, which used to load the map with map_name and is now empty. The UI
+   looks the script up by name (0x485ff0, called at 0x49d401) just before running it, so when that name is
+   [campaign] continue_script (default diff_continue) Halo's own Continue is called there: it reads
+   savegame.sav, loads the saved map and then the checkpoint (savegame.bin). */
+typedef i16(__cdecl *script_find_fn)(const char *);
+static char g_continue_script[64];
+static i16 __cdecl resume_ui_script(const char *name) {
+    i16 r = ((script_find_fn)0x485ff0u)(name);
+    i32 i;
+    if (name && g_continue_script[0]) {
+        for (i = 0; i < 63; i++) { if (lower(name[i]) != lower(g_continue_script[i])) break; if (!name[i]) break; }
+        if (i < 63 && !name[i] && !g_continue_script[i]) {
+            u8 ok;
+            log_line("resume: Continue pressed in the menu, calling Halo's own Continue (savegame)");
+            ok = ((u8(__cdecl *)(void))0x4a7230u)();
+            log_line(ok ? "resume: Halo found the saved game and is loading it" : "resume: Halo found no saved game (savegame.sav / savegame.bin in the profile's folder)");
+        }
+    }
+    return r;
+}
+static void resume_continue_button_setup(void) {
+    static const u8 ctx[] = {0x50, 0xE8};               /* push eax; call 0x485ff0 */
+    u8 b[5];
+    GetPrivateProfileStringA("campaign", "continue_script", "diff_continue", g_continue_script, sizeof g_continue_script, g_ini);
+    if (!g_continue_script[0]) { log_line("resume: Continue button hook off (ini continue_script is empty)"); return; }
+    if (match(0x49d400u, ctx, sizeof ctx) && 0x49d401u + 5 + *(i32 *)0x49d402u == 0x485ff0u) {
+        b[0] = 0xE8; *(i32 *)(b + 1) = (i32)((u32)resume_ui_script - (0x49d401u + 5));
+        if (write_bytes(0x49d401u, b, 5)) { char l[160]; l[0] = 0; scat(l, "resume: the menu script "); scat(l, g_continue_script); scat(l, " now starts Halo's own Continue"); log_line(l); }
+    } else log_line("resume: menu script call differs (another mod?); Continue button left alone");
+}
+static void resume_menu_load_setup(void) {
+    static const u8 acc_ctx[] = {0x53, 0x50, 0xE8};     /* push ebx; push eax; call _access */
+    static const u8 ld_ctx[] = {0x8B, 0xC1, 0xE8};      /* mov eax,ecx; call 0x4cbaa0 */
+    u8 b[5];
+    if (!GetPrivateProfileIntA("campaign", "continue_yelo_fix", 1, g_ini)) { log_line("resume: menu load check fix off (ini)"); return; }
+    if (match(0x4ccb7au, acc_ctx, sizeof acc_ctx) && 0x4ccb7cu + 5 + *(i32 *)0x4ccb7du == 0x5c8f36u) {
+        b[0] = 0xE8; *(i32 *)(b + 1) = (i32)((u32)resume_access - (0x4ccb7cu + 5));
+        if (write_bytes(0x4ccb7cu, b, 5)) log_line("resume: menu map check also accepts .yelo maps");
+    } else log_line("resume: menu map check code differs (another mod?); left alone");
+    if (match(0x53c599u, ld_ctx, sizeof ld_ctx) && 0x53c59bu + 5 + *(i32 *)0x53c59cu == 0x4cbaa0u) {
+        b[0] = 0xE8; *(i32 *)(b + 1) = (i32)((u32)resume_load_stub - (0x53c59bu + 5));
+        write_bytes(0x53c59bu, b, 5);
+    } else log_line("resume: Continue load call differs (another mod?); not logged");
+}
 static void resume_setup(void) {
     static const u8 load_sig[] = {0x33, 0xc9, 0x66, 0x85, 0xc0, 0x7c, 0x10, 0x66, 0x3d, 0x0a, 0x00, 0x73, 0x0a, 0x0f, 0xbf, 0xc8, 0x8b, 0x0c, 0x8d, 0x64, 0x1b, 0x63, 0x00};
     static const u8 list_sig[] = {0x33, 0xc9, 0x66, 0x85, 0xd2, 0x7c, 0x10, 0x66, 0x83, 0xfa, 0x0a, 0x73, 0x0a, 0x0f, 0xbf, 0xca, 0x8b, 0x0c, 0x8d, 0x64, 0x1b, 0x63, 0x00};
@@ -3010,6 +3103,8 @@ static void transform_watch_setup(void) {
     log_line(line);
 }
 
+#include "spv3_chimera_fixes.c"
+
 /* Runs inside the game tick, right after Halo updates every object (call 0x4f87a0 at
    0x45c198) and before anything else reads their bones. We take over the next call
    (0x45c19d) and run first; if another mod already redirected that call we call its target. */
@@ -3020,6 +3115,7 @@ static void __cdecl rd_after_objects(void) {
     game_tick_tasks();
     transform_watch_tick();
     ragdoll_tick();
+    cf_tick();
     ((rd_void_fn)g_rd_next_target)();
 }
 static void rd_log_bytes(const char *what, u32 addr, u32 n) {
@@ -4048,7 +4144,7 @@ static void install(HANDLE self) {
     g_log[0] = 0; scat(g_log, g_dir); scat(g_log, "spv3.4_extras.log");
     load_settings();
     gb_setup();
-    log_line("---- SPV3.4 Extras v0.44 starting ----");
+    log_line("---- SPV3.4 Extras v0.47 starting ----");
     crash_catcher_setup();
 
     if (exe != (u8 *)0x400000 || *(u32 *)(exe + 0x3C) > 0x1000) { log_line("not loaded into a Halo 1.0.10 executable; doing nothing"); return; }
@@ -4062,7 +4158,10 @@ static void install(HANDLE self) {
     start_button_setup();
     transform_watch_setup();
     ragdoll_setup();
+    chimera_fixes_setup();
     resume_setup();
+    resume_menu_load_setup();
+    resume_continue_button_setup();
     fog_screen_setup();
     g_aniso = GetPrivateProfileIntA("fixes", "anisotropic_filtering", 16, g_ini);
     for (j = 0; j < sizeof g_sig_draw_char; j++) if (((u8 *)ADDR_DRAW_CHAR)[j] != g_sig_draw_char[j]) {

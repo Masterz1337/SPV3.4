@@ -1,4 +1,4 @@
-// SPV3.4 launcher / configurator - test build 0.27 (0.27: updates can come as zips ("packages" in news.json); 0.26.2: MediaFire direct (premium) links; 0.26.1: news_channel=test reads news_test.json; 0.26: updates bar under the news with manual or automatic install; 0.25.3: credits drop-down, "Twitter" link; 0.25: news and update notices from GitHub; 0.24: borderless at any resolution, community links; 0.23: hover help, display choice, Chimera interpolation levels, custom resolution, live FOV). First version Written by Claude, 2026-12-03.
+// SPV3.4 launcher / configurator - test build 0.30 (0.30: controller and mouse & keyboard presets in Settings - SPV3 and all of MCC's Halo: CE layouts, for the CE profile; 0.29: no more campaign-resume lines in initc.txt (they forced Legendary); 0.28: the Install to MCC page installs and removes SPV3 for MCC from the mcc folder; 0.27.2: the install progress bar counts unpacking and installing too, no Windows focus outline on buttons (blue under Proton next to the controller highlight); 0.27.1: warning when the FOV is set above the calculated value, a lastprof.txt pointing outside this SPV3 folder is ignored, and launcher versions compare all three numbers; 0.27: updates can come as zips ("packages" in news.json); 0.26.2: MediaFire direct (premium) links; 0.26.1: news_channel=test reads news_test.json; 0.26: updates bar under the news with manual or automatic install; 0.25.3: credits drop-down, "Twitter" link; 0.25: news and update notices from GitHub; 0.24: borderless at any resolution, community links; 0.23: hover help, display choice, Chimera interpolation levels, custom resolution, live FOV). First version Written by Claude, 2026-12-03.
 // One file, C# 5, builds with the .NET Framework compiler that ships with Windows (see _claude_spv3_launcher_build.bat in L3K).
 // Everything it writes stays inside its own folder (profile\, spv3_launcher.ini, SPV3_test_report.txt),
 // except one optional per-user Windows value for the "high-performance GPU" switch.
@@ -82,7 +82,7 @@ namespace Spv3Launcher
             this.path = path;
             Def("resolution", "Native"); Def("windowed", "0"); Def("display_mode", "Full Screen"); Def("fov_auto", "1"); Def("fov", "70");
             Def("gpu_high", "1"); Def("check_news", "1"); Def("console", "0"); Def("devmode", "0"); Def("attract", "1");
-            Def("cinema_bars", "0"); Def("preset", "High"); Def("pad_layout", "1"); Def("frame_rate", "60 FPS"); Def("eax_audio", "0");
+            Def("cinema_bars", "0"); Def("preset", "High"); Def("pad_layout", "1"); Def("pad_preset", ""); Def("kbm_preset", ControlPresets.Keep); Def("frame_rate", "60 FPS"); Def("eax_audio", "0");
             Def("interpolation", "1"); Def("interp_level", "8"); Def("anisotropic", "1"); Def("display", "1"); Def("res_w", "1920"); Def("res_h", "1080"); Def("doom_mode", "0"); Def("photo_mode", "0");
             Def("gbuffer", "1"); Def("normal_maps", "1"); Def("detail_normal_maps", "1"); Def("specular_maps", "1"); Def("specular_lighting", "1");
             Def("motion_blur", "Low"); Def("mxao", "Low"); Def("dof", "Low");
@@ -450,6 +450,229 @@ namespace Spv3Launcher
     }
 
     // ---------------------------------------------------------------- checks used by the status tiles and the test report
+    // ---------------------------------------------------------------- SPV3 for MCC (0.28): installs the kit in <SPV3 folder>\mcc into MCC
+    // The kit (made by _claude_spv3_mcc_kit.bat) holds:
+    //   kit.txt                  version, the MCC halo1.dll the SPV3 wrapper was made for (SHA-256), Workshop items
+    //   files\<MCC folder>\...   copied into MCC as they are (halo1\spv3mcc\halo1_wrapper.dll becomes halo1\halo1.dll;
+    //                            MCC's own halo1.dll is kept as halo1\halo1_mcc.dll, which the wrapper loads)
+    //   templates\spv3mcc.ini    {SPV3} = this SPV3 folder (the wrapper reads the SPV3 maps from here), {SPV3MCC} = halo1\spv3mcc
+    //   templates\spv3menu.ini   settings of the SPV3 menu DLL (MCC\Binaries\Win64\version.dll)
+    //   texturepacks\            gold UI patches, applied to the player's own copies of MCC's UI texture packs
+    // Everything installed is listed in MCC\spv3_installed.txt (with fingerprints) so Remove takes out exactly that and
+    // puts back what was there before (kept in MCC\spv3_backup\). Files someone changed after the install are left alone.
+    static class MccKit
+    {
+        public const string ManifestName = "spv3_installed.txt";
+        public class Kit { public string Dir, Version = "", Halo1Sha = ""; public long Halo1Size; public List<string[]> Workshop = new List<string[]>(); }
+        public static Kit Load(string app)
+        {
+            string dir = Path.Combine(app, "mcc"), kt = Path.Combine(dir, "kit.txt");
+            if (!File.Exists(kt) || !Directory.Exists(Path.Combine(dir, "files"))) return null;
+            Kit k = new Kit(); k.Dir = dir;
+            foreach (string raw in File.ReadAllLines(kt))
+            {
+                string l = raw.Trim(); if (l.Length == 0 || l.StartsWith("#")) continue;
+                int e = l.IndexOf('='); if (e < 0) continue;
+                string key = l.Substring(0, e).Trim(), v = l.Substring(e + 1).Trim();
+                if (key == "version") k.Version = v;
+                else if (key == "halo1_sha256") k.Halo1Sha = v.ToLowerInvariant();
+                else if (key == "halo1_size") long.TryParse(v, out k.Halo1Size);
+                else if (key == "workshop") { int e2 = v.IndexOf('='); if (e2 > 0 && Regex.IsMatch(v.Substring(0, e2), "^[0-9]{5,12}$")) k.Workshop.Add(new string[] { v.Substring(0, e2), v.Substring(e2 + 1) }); }
+            }
+            return k;
+        }
+        public static Dictionary<string, string> Manifest(string mcc)
+        {
+            Dictionary<string, string> m = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            string p = mcc == null ? null : Path.Combine(mcc, ManifestName);
+            if (p == null || !File.Exists(p)) return null;
+            foreach (string l in File.ReadAllLines(p)) { int t = l.IndexOf('\t'); if (t > 0) m[l.Substring(0, t)] = l.Substring(t + 1); }
+            return m;
+        }
+        public static bool Running() { try { return Process.GetProcessesByName("MCC-Win64-Shipping").Length > 0; } catch { return false; } }
+        static string H1(string mcc) { return Path.Combine(mcc, "halo1"); }
+        // the MCC halo1.dll in use: MCC's own one, or the copy the wrapper loads
+        static string OriginalHalo1(string mcc)
+        {
+            string h = Path.Combine(H1(mcc), "halo1.dll"), m = Path.Combine(H1(mcc), "halo1_mcc.dll");
+            if (File.Exists(h) && new FileInfo(h).Length > 1000000) return h;   // MCC's own (never installed, or MCC updated it back)
+            return File.Exists(m) ? m : null;
+        }
+        public static string Describe(string app, string mcc, out bool installed, out bool needsWork)
+        {
+            installed = false; needsWork = false;
+            if (mcc == null) return "MCC was not found on this PC.";
+            Kit k = Load(app);
+            Dictionary<string, string> man = Manifest(mcc);
+            if (man == null) { needsWork = k != null; return k == null ? "The SPV3 for MCC files (the mcc folder) are not in this SPV3 folder." : "SPV3 is not installed in MCC."; }
+            installed = true;
+            string ver; man.TryGetValue("#version", out ver);
+            string h = Path.Combine(H1(mcc), "halo1.dll");
+            if (File.Exists(h) && new FileInfo(h).Length > 1000000)
+            {
+                needsWork = true;
+                if (k != null && k.Halo1Sha.Length > 0 && Sha(h) != k.Halo1Sha) return "MCC has been updated, which switched SPV3 off. This SPV3 for MCC kit was made for the previous MCC version: wait for an SPV3 update.";
+                return "Steam repaired MCC's files, which switched SPV3 off. Press Install to put it back.";
+            }
+            if (k != null && k.Version != ver) { needsWork = true; return "SPV3 for MCC " + ver + " is installed; " + k.Version + " is ready to install."; }
+            return "SPV3 for MCC " + ver + " is installed.";
+        }
+
+        // ---- install. log(text) reports each step; returns null when done, else the reason it stopped (nothing half-done
+        // is left: every file is copied in place only after its backup is made, and the manifest is rewritten at the end)
+        public static string Install(string app, string mcc, Action<string> log)
+        {
+            Kit k = Load(app);
+            if (k == null) return "The SPV3 for MCC files (the mcc folder next to SPV3.4.exe) are missing.";
+            if (Running()) return "MCC is running. Close it, then press Install again.";
+            string h1 = H1(mcc), cur = Path.Combine(h1, "halo1.dll"), keep = Path.Combine(h1, "halo1_mcc.dll");
+            string orig = OriginalHalo1(mcc);
+            if (orig == null) return "MCC's own halo1.dll was not found. In Steam, verify MCC's files, then try again.";
+            string osha = Sha(orig);
+            if (k.Halo1Sha.Length > 0 && osha != k.Halo1Sha)
+                return "This SPV3 for MCC kit was made for a different MCC version (MCC has been updated since). SPV3 for MCC needs an update before it can be installed; nothing was changed.";
+            string bak = Path.Combine(mcc, "spv3_backup");
+            Dictionary<string, string> old = Manifest(mcc) ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            List<string> lines = new List<string>();
+            lines.Add("#version\t" + k.Version); lines.Add("#spv3\t" + app); lines.Add("#installed\t" + DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
+            Func<string, string> mccPath = delegate (string rel) { return Path.Combine(mcc, rel); };
+            Action<string> backup = delegate (string rel)
+            {
+                string dst = mccPath(rel), b = Path.Combine(bak, rel);
+                if (old.ContainsKey(rel) || !File.Exists(dst) || File.Exists(b)) return;   // ours from before, nothing there, or already kept
+                Directory.CreateDirectory(Path.GetDirectoryName(b)); File.Copy(dst, b, false);
+                log("Kept the existing " + rel + " in spv3_backup");
+            };
+            // a different mod's version.dll: don't take it over
+            string vd = @"MCC\Binaries\Win64\version.dll";
+            if (File.Exists(mccPath(vd)) && !old.ContainsKey(vd))
+                return "Another MCC mod already uses MCC\\Binaries\\Win64\\version.dll. Remove that mod first (SPV3's menu needs that file); nothing was changed.";
+            bool done = false;
+            try
+            {
+            // 1. MCC's own halo1.dll -> halo1_mcc.dll
+            if (orig == cur) { File.Copy(cur, keep, true); log("MCC's own halo1.dll kept as halo1\\halo1_mcc.dll"); }
+            // 2. every kit file
+            string files = Path.Combine(k.Dir, "files");
+            int n = 0;
+            foreach (string src in Directory.GetFiles(files, "*", SearchOption.AllDirectories))
+            {
+                string rel = src.Substring(files.Length + 1);
+                backup(rel);
+                Directory.CreateDirectory(Path.GetDirectoryName(mccPath(rel)));
+                File.Copy(src, mccPath(rel), true);
+                lines.Add(rel + "\t" + Sha(src)); n++;
+            }
+            log(n + " SPV3 files copied into MCC");
+            // 3. the wrapper takes halo1.dll's place
+            string wr = Path.Combine(h1, @"spv3mcc\halo1_wrapper.dll");
+            File.Copy(wr, cur, true); lines.Add(@"halo1\halo1.dll" + "\t" + Sha(wr)); lines.Add(@"halo1\halo1_mcc.dll" + "\t" + osha);
+            log("SPV3 wrapper installed as halo1\\halo1.dll");
+            // 4. settings files from the templates
+            string sm = Path.Combine(h1, "spv3mcc");
+            string ini = File.ReadAllText(Path.Combine(k.Dir, @"templates\spv3mcc.ini")).Replace("{SPV3MCC}", sm).Replace("{SPV3}", app);
+            WriteSetting(mcc, @"halo1\spv3mcc\spv3mcc.ini", ini, old, backup, lines);
+            WriteSetting(mcc, @"MCC\Binaries\Win64\spv3menu.ini", File.ReadAllText(Path.Combine(k.Dir, @"templates\spv3menu.ini")), old, backup, lines);
+            log("SPV3 maps linked from " + app + "\\maps");
+            // 5. gold UI texture packs, made from this PC's own MCC files
+            string tpDir = Path.Combine(k.Dir, "texturepacks"), hashes = Path.Combine(tpDir, "hashes.txt");
+            if (File.Exists(hashes))
+                foreach (string hl in File.ReadAllLines(hashes))
+                {
+                    string[] f = hl.Trim().Split(' '); if (f.Length < 4) continue;
+                    string rel = @"MCC\Binaries\Win64\spv3menu\gold\texturepacks\" + f[0] + ".temp.bin";
+                    string msg = GoldPack(Path.Combine(mcc, @"Data\ui\texturepacks\" + f[0] + ".temp.bin"), Path.Combine(tpDir, f[0] + ".goldpatch.gz"), mccPath(rel), long.Parse(f[1]), f[2], f[3]);
+                    if (msg == null) { lines.Add(rel + "\t" + f[3]); log("Gold menus: " + f[0] + " done"); }
+                    else log("Gold menus: " + f[0] + " left blue (" + msg + ")");
+                }
+            // 6. what we used to install that this kit no longer has: remove it (only if unchanged)
+            HashSet<string> now = new HashSet<string>(StringComparer.OrdinalIgnoreCase); foreach (string l in lines) now.Add(l.Split('\t')[0]);
+            foreach (KeyValuePair<string, string> o in old)
+                if (!o.Key.StartsWith("#") && !now.Contains(o.Key)) RemoveOne(mcc, o.Key, o.Value, bak, log);
+            File.WriteAllLines(Path.Combine(mcc, ManifestName), lines.ToArray());
+            done = true;
+            }
+            finally
+            {
+                // stopped part way: record what was put in so Remove (or the next Install) can still find it
+                if (!done && lines.Count > 3) try { lines[0] = "#version\tpartial"; File.WriteAllLines(Path.Combine(mcc, ManifestName), lines.ToArray()); } catch { }
+            }
+            log("Done. Start MCC with anti-cheat disabled; SPV3 is in the Campaigns menu.");
+            return null;
+        }
+        static void WriteSetting(string mcc, string rel, string text, Dictionary<string, string> old, Action<string> backup, List<string> lines)
+        {
+            backup(rel);
+            string p = Path.Combine(mcc, rel);
+            Directory.CreateDirectory(Path.GetDirectoryName(p));
+            File.WriteAllText(p, text);
+            lines.Add(rel + "\t" + Sha(p));
+        }
+        // MCC's texture pack + SPV3's patch (gzip: "SPV3GTP1", then offset u32, length u32, bytes ...) -> gold copy
+        static string GoldPack(string src, string patch, string dst, long size, string inSha, string outSha)
+        {
+            if (File.Exists(dst) && Sha(dst) == outSha) return null;
+            if (!File.Exists(src) || !File.Exists(patch)) return "file missing";
+            if (new FileInfo(src).Length != size || Sha(src) != inSha) return "MCC's file is a different version";
+            byte[] b = File.ReadAllBytes(src), p;
+            using (FileStream fs = File.OpenRead(patch))
+            using (System.IO.Compression.GZipStream gz = new System.IO.Compression.GZipStream(fs, System.IO.Compression.CompressionMode.Decompress))
+            using (MemoryStream ms = new MemoryStream()) { gz.CopyTo(ms); p = ms.ToArray(); }
+            if (p.Length < 8 || Encoding.ASCII.GetString(p, 0, 8) != "SPV3GTP1") return "bad patch file";
+            int i = 8;
+            while (i + 8 <= p.Length)
+            {
+                uint off = BitConverter.ToUInt32(p, i), len = BitConverter.ToUInt32(p, i + 4); i += 8;
+                if (off + (long)len > b.Length || i + (long)len > p.Length) return "bad patch file";
+                Buffer.BlockCopy(p, i, b, (int)off, (int)len); i += (int)len;
+            }
+            Directory.CreateDirectory(Path.GetDirectoryName(dst));
+            File.WriteAllBytes(dst, b);
+            if (Sha(dst) != outSha) { File.Delete(dst); return "result did not check out"; }
+            return null;
+        }
+        static void RemoveOne(string mcc, string rel, string sha, string bak, Action<string> log)
+        {
+            string p = Path.Combine(mcc, rel), b = Path.Combine(bak, rel);
+            if (rel.Equals(@"halo1\halo1_mcc.dll", StringComparison.OrdinalIgnoreCase)) return;   // handled by Remove
+            if (File.Exists(p))
+            {
+                if (Sha(p) != sha) { log("Left " + rel + " alone (it was changed after SPV3 installed it)"); return; }
+                File.Delete(p);
+            }
+            if (File.Exists(b)) { Directory.CreateDirectory(Path.GetDirectoryName(p)); File.Move(b, p); log("Put back the earlier " + rel); }
+        }
+        public static string Remove(string mcc, Action<string> log)
+        {
+            if (Running()) return "MCC is running. Close it, then press Remove again.";
+            Dictionary<string, string> man = Manifest(mcc);
+            if (man == null) return "SPV3 is not installed in MCC.";
+            string h1 = H1(mcc), cur = Path.Combine(h1, "halo1.dll"), keep = Path.Combine(h1, "halo1_mcc.dll"), bak = Path.Combine(mcc, "spv3_backup");
+            // MCC's own halo1.dll back first: if this works, MCC is plain MCC again whatever happens next
+            if (File.Exists(keep) && (!File.Exists(cur) || new FileInfo(cur).Length < 1000000)) { File.Copy(keep, cur, true); log("MCC's own halo1.dll put back"); }
+            foreach (KeyValuePair<string, string> e in man)
+                if (!e.Key.StartsWith("#") && !e.Key.Equals(@"halo1\halo1.dll", StringComparison.OrdinalIgnoreCase)) RemoveOne(mcc, e.Key, e.Value, bak, log);
+            if (File.Exists(keep) && File.Exists(cur) && new FileInfo(cur).Length > 1000000) File.Delete(keep);
+            foreach (string d in new string[] { @"halo1\spv3mcc\pp", @"halo1\spv3mcc", @"MCC\Binaries\Win64\spv3menu", bak })
+                try { DeleteEmptyDirs(Path.Combine(mcc, d)); } catch { }
+            File.Delete(Path.Combine(mcc, ManifestName));
+            log("SPV3 removed from MCC. MCC is back to normal and can be played with anti-cheat on.");
+            return null;
+        }
+        static void DeleteEmptyDirs(string d)
+        {
+            if (!Directory.Exists(d)) return;
+            foreach (string s in Directory.GetDirectories(d)) DeleteEmptyDirs(s);
+            if (Directory.GetFileSystemEntries(d).Length == 0) Directory.Delete(d);
+        }
+        static string Sha(string path)
+        {
+            using (System.Security.Cryptography.SHA256 s = System.Security.Cryptography.SHA256.Create())
+            using (FileStream f = File.OpenRead(path))
+                return BitConverter.ToString(s.ComputeHash(f)).Replace("-", "").ToLowerInvariant();
+        }
+    }
+
     static class Checks
     {
         public static readonly string[] RequiredFiles = {
@@ -588,23 +811,109 @@ namespace Spv3Launcher
     //   - gives slot 1 the SPV3 layout (the old SPV3 loader's gamepad preset) and clears the bindings of slots 2-4;
     //   - with no controller plugged in, empties all four slots (as a new Halo profile has them).
     // Keyboard and mouse bindings are never touched.
+    // ---- control presets (0.30). The CE profile (blam.sav) keeps, per input, the action it does (c20.reclaimers.net,
+    // "Game and profile files": keyboard 0x134 (109 keys, 2 bytes each), mouse 0x20E (14), controller 1 buttons 0x22A + 2 x
+    // button, axes 0x33A (left stick down / up / right / left, right stick the same, then left trigger 0x34A, right
+    // trigger 0x34C), d-pad 0x53A up / 0x53E right / 0x542 down / 0x546 left). Actions: 0 jump, 1 switch grenade, 2 action,
+    // 3 switch weapon, 4 melee, 5 flashlight, 6 throw grenade, 7 fire, 8 menu accept, 9 menu back, 0xA crouch, 0xB zoom,
+    // 0xC scores, 0xD reload, 0xE exchange weapon, 0xF-0x11 say / team / vehicle, 0x12 screenshot, 0x13-0x16 move
+    // forward / back / left / right, 0x17-0x1A look up / down / left / right, 0x1B rules, 0x1C player names.
+    // The MCC controller presets are MCC's own (Data\BuiltInData\Halo1Controller.json: its base layout plus each preset's
+    // changes), turned into CE actions with three rules: (1) CE reads the two triggers as one axis, so grenades can't be
+    // thrown with the left trigger - where MCC throws grenades with the left trigger, the left bumper and left trigger swap;
+    // (2) CE's Action button doesn't reload, so Reload goes on the first free d-pad direction (up, left, down, right);
+    // (3) MCC-only actions (vehicle tricks, previous grenade, waypoints, d-pad movement) are left out.
+    // The MCC mouse & keyboard layout is MCC's default keys for Halo: CE.
+    static class ControlPresets
+    {
+        public const string Keep = "Keep my own";
+        static readonly int[] Sticks = { 0x33C, 0x13, 0x33A, 0x14, 0x340, 0x15, 0x33E, 0x16, 0x344, 0x17, 0x342, 0x18, 0x348, 0x19, 0x346, 0x1A };
+        static readonly Dictionary<string, int[]> PadSets = new Dictionary<string, int[]>
+        {
+            { "SPV3", new int[] { 0x22A, 0x0, 0x22C, 0x1, 0x22E, 0x2, 0x230, 0x3, 0x232, 0x6, 0x234, 0x4, 0x23A, 0xA, 0x23C, 0xB, 0x34A, 0x5, 0x34C, 0x7, 0x53A, 0xD } },
+            { "MCC Universal Default", new int[] { 0x34A, 0x1, 0x34C, 0x7, 0x22A, 0x0, 0x22C, 0x4, 0x234, 0x2, 0x230, 0x3, 0x232, 0x6, 0x53E, 0x1, 0x53A, 0x5, 0x22E, 0x5, 0x23A, 0xA, 0x23C, 0xB, 0x236, 0xC, 0x546, 0xD } },
+            { "MCC Universal Reclaimer", new int[] { 0x34A, 0x5, 0x34C, 0x7, 0x22A, 0x0, 0x234, 0x4, 0x22E, 0x2, 0x230, 0x3, 0x53E, 0x1, 0x53A, 0x5, 0x232, 0x6, 0x22C, 0xA, 0x23C, 0xB, 0x236, 0xC, 0x546, 0xD } },
+            { "MCC Universal Zoom and Shoot", new int[] { 0x234, 0x6, 0x34C, 0x7, 0x22A, 0x0, 0x23C, 0x4, 0x22E, 0x2, 0x230, 0x3, 0x53E, 0x1, 0x53A, 0x5, 0x22C, 0xA, 0x34A, 0xB, 0x236, 0xC, 0x546, 0xD } },
+            { "MCC Universal Bumper Jumper", new int[] { 0x34A, 0x0, 0x34C, 0x7, 0x232, 0x6, 0x234, 0x4, 0x22C, 0x2, 0x230, 0x3, 0x53E, 0x1, 0x53A, 0x5, 0x23A, 0xA, 0x23C, 0xB, 0x236, 0xC, 0x546, 0xD } },
+            { "MCC Universal Green Thumb", new int[] { 0x34C, 0x7, 0x22A, 0x0, 0x23C, 0x4, 0x22E, 0x2, 0x230, 0x3, 0x53E, 0x1, 0x53A, 0x5, 0x22C, 0xA, 0x234, 0xB, 0x236, 0xC, 0x232, 0x6, 0x546, 0xD } },
+            { "MCC Infinite", new int[] { 0x232, 0x6, 0x34C, 0x7, 0x22A, 0x0, 0x23C, 0x4, 0x22E, 0x2, 0x230, 0x3, 0x53E, 0x1, 0x53A, 0x5, 0x22C, 0xA, 0x34A, 0xB, 0x236, 0xC, 0x546, 0xD } },
+            { "MCC Default", new int[] { 0x34A, 0x5, 0x34C, 0x7, 0x22A, 0x0, 0x234, 0x4, 0x22E, 0x2, 0x230, 0x3, 0x22C, 0x1, 0x232, 0x6, 0x23A, 0xA, 0x23C, 0xB, 0x236, 0xC, 0x53A, 0xD } },
+            { "MCC Jumpy", new int[] { 0x22A, 0x6, 0x34C, 0x7, 0x34A, 0x0, 0x22C, 0x4, 0x22E, 0x2, 0x230, 0x3, 0x232, 0x1, 0x234, 0x5, 0x23A, 0xA, 0x23C, 0xB, 0x236, 0xC, 0x53A, 0xD } },
+            { "MCC Bumper Jumper", new int[] { 0x34A, 0x0, 0x34C, 0x7, 0x232, 0x6, 0x234, 0x4, 0x22C, 0x2, 0x230, 0x3, 0x22A, 0x1, 0x22E, 0x5, 0x23A, 0xA, 0x23C, 0xB, 0x236, 0xC, 0x53A, 0xD } },
+            { "MCC Boxer", new int[] { 0x22C, 0x6, 0x34C, 0x7, 0x22A, 0x0, 0x34A, 0x4, 0x22E, 0x2, 0x230, 0x3, 0x234, 0x1, 0x232, 0x5, 0x23A, 0xA, 0x23C, 0xB, 0x236, 0xC, 0x53A, 0xD } },
+            { "MCC Green Thumb", new int[] { 0x34A, 0x5, 0x34C, 0x7, 0x22A, 0x0, 0x23C, 0x4, 0x22E, 0x2, 0x230, 0x3, 0x22C, 0x1, 0x232, 0x6, 0x23A, 0xA, 0x234, 0xB, 0x236, 0xC, 0x53A, 0xD } },
+            { "MCC The Duke", new int[] { 0x34A, 0x1, 0x34C, 0x7, 0x22A, 0x0, 0x22C, 0x4, 0x22E, 0x2, 0x230, 0x3, 0x232, 0x6, 0x234, 0x5, 0x23A, 0xA, 0x23C, 0xB, 0x236, 0xC, 0x53A, 0xD } },
+            { "MCC Hero", new int[] { 0x34A, 0x1, 0x34C, 0x7, 0x22A, 0x0, 0x22C, 0x4, 0x234, 0x2, 0x230, 0x3, 0x232, 0x6, 0x22E, 0x5, 0x23A, 0xA, 0x23C, 0xB, 0x236, 0xC, 0x53A, 0xD } },
+            { "MCC Recon", new int[] { 0x34A, 0x5, 0x34C, 0x7, 0x22A, 0x0, 0x22C, 0x4, 0x234, 0x2, 0x230, 0x3, 0x22E, 0x1, 0x232, 0x6, 0x23A, 0xA, 0x23C, 0xB, 0x236, 0xC, 0x53A, 0xD } },
+        };
+        public static string[] PadNames
+        {
+            get { List<string> n = new List<string>(); n.Add(Keep); n.AddRange(PadSets.Keys); return n.ToArray(); }
+        }
+        public static readonly string[] KbmNames = { Keep, "SPV3 (Halo PC)", "MCC" };
+        public static int[] Pad(string name)
+        {
+            int[] p;
+            if (!PadSets.TryGetValue(name ?? "", out p)) return null;
+            List<int> all = new List<int>(Sticks); all.AddRange(p); return all.ToArray();
+        }
+        // keyboard / mouse: offset, action. Halo PC's own defaults, as a new Halo profile has them.
+        static readonly int[] HaloPcKeys = { 0x134, 0x9, 0x136, 0xC, 0x138, 0x1B, 0x13A, 0x1C, 0x14E, 0x12, 0x170, 0x3, 0x172, 0x5, 0x174, 0x13,
+            0x176, 0x2, 0x178, 0xD, 0x17A, 0xF, 0x17C, 0x10, 0x18E, 0x15, 0x190, 0x14, 0x192, 0x16, 0x194, 0x4, 0x196, 0x1, 0x198, 0x11,
+            0x1A4, 0x8, 0x1A8, 0xB, 0x1AA, 0xE, 0x1BE, 0xA, 0x1C4, 0x0, 0x20E, 0x7, 0x210, 0xB, 0x212, 0x6 };
+        // MCC's default keys for Halo: CE: Space jump, 2 switch grenade, E action, R reload, 1 switch weapon, Q melee,
+        // 4 flashlight, F throw grenade, left mouse fire, Left Ctrl crouch, right mouse zoom, C exchange weapon, W A S D move,
+        // Tab scores; Escape, Enter, Print Screen, F2 / F3 and the T / Y / H chat keys stay as in Halo PC.
+        static readonly int[] MccKeys = { 0x134, 0x9, 0x138, 0x1B, 0x13A, 0x1C, 0x14E, 0x12, 0x170, 0xC, 0x156, 0x3, 0x158, 0x1, 0x15C, 0x5,
+            0x172, 0x4, 0x174, 0x13, 0x176, 0x2, 0x178, 0xD, 0x17A, 0xF, 0x17C, 0x10, 0x18E, 0x15, 0x190, 0x14, 0x192, 0x16, 0x194, 0x6,
+            0x198, 0x11, 0x1A4, 0x8, 0x1AC, 0xE, 0x1BE, 0xA, 0x1C4, 0x0, 0x20E, 0x7, 0x212, 0xB };
+        public static bool ApplyKbm(byte[] sav, string name)
+        {
+            int[] k = name == "MCC" ? MccKeys : name == "SPV3 (Halo PC)" ? HaloPcKeys : null;
+            if (k == null) return false;
+            for (int o = 0x134; o < 0x20E; o += 2) Put(sav, o, 0x7FFF);        // every key: unbound
+            for (int o = 0x20E; o < 0x21E; o += 2) Put(sav, o, 0x7FFF);        // mouse buttons (not the look axes or wheel)
+            for (int i = 0; i + 1 < k.Length; i += 2) Put(sav, k[i], k[i + 1]);
+            return true;
+        }
+        static readonly string[] ActionNames = { "Jump", "Switch grenade", "Action", "Switch weapon", "Melee", "Flashlight", "Throw grenade", "Fire",
+            "Menu accept", "Menu back", "Crouch", "Zoom", "Scores", "Reload", "Exchange weapon" };
+        public static string Describe(string name)
+        {
+            int[] p;
+            if (!PadSets.TryGetValue(name ?? "", out p)) return "";
+            Dictionary<int, string> where = new Dictionary<int, string> { { 0x22A, "A" }, { 0x22C, "B" }, { 0x22E, "X" }, { 0x230, "Y" },
+                { 0x232, "Left bumper" }, { 0x234, "Right bumper" }, { 0x236, "Back / View" }, { 0x238, "Start / Menu" }, { 0x23A, "Left stick click" },
+                { 0x23C, "Right stick click" }, { 0x34A, "Left trigger" }, { 0x34C, "Right trigger" }, { 0x53A, "D-pad up" }, { 0x53E, "D-pad right" },
+                { 0x542, "D-pad down" }, { 0x546, "D-pad left" } };
+            StringBuilder b = new StringBuilder();
+            for (int a = 0; a < ActionNames.Length; a++)
+            {
+                List<string> on = new List<string>();
+                for (int i = 0; i + 1 < p.Length; i += 2) if (p[i + 1] == a && where.ContainsKey(p[i])) on.Add(where[p[i]]);
+                if (on.Count > 0) b.AppendLine(ActionNames[a] + ": " + string.Join(", ", on.ToArray()));
+            }
+            b.AppendLine("Move / look: left / right stick");
+            return b.ToString();
+        }
+        static void Put(byte[] b, int o, int v) { b[o] = (byte)(v & 0xFF); b[o + 1] = (byte)((v >> 8) & 0xFF); }
+    }
+
     class PadDevice { public string Name; public ushort Vid, Pid; }
 
     static class PadLayout
     {
         static readonly int[] PadOffsets = { 0x22A, 0x22C, 0x22E, 0x230, 0x232, 0x234, 0x236, 0x238, 0x23A, 0x23C, 0x23E, 0x26A, 0x26C, 0x26E, 0x270, 0x272, 0x274, 0x276, 0x278, 0x27A, 0x27C, 0x27E, 0x2AA, 0x2AC, 0x2AE, 0x2B0, 0x2B2, 0x2B4, 0x2B6, 0x2B8, 0x2BA, 0x2BC, 0x2BE, 0x2EA, 0x2EC, 0x2EE, 0x2F0, 0x2F2, 0x2F4, 0x2F6, 0x2F8, 0x2FA, 0x2FC, 0x2FE, 0x33A, 0x33C, 0x33E, 0x340, 0x342, 0x344, 0x346, 0x348, 0x34A, 0x34C, 0x34E, 0x350, 0x3BA, 0x3BC, 0x3BE, 0x3C0, 0x3C2, 0x3C4, 0x3C6, 0x3C8, 0x3CA, 0x3CC, 0x3CE, 0x3D0, 0x43A, 0x43C, 0x43E, 0x440, 0x442, 0x444, 0x446, 0x448, 0x44A, 0x44C, 0x44E, 0x450, 0x4BA, 0x4BC, 0x4BE, 0x4C0, 0x4C2, 0x4C4, 0x4C6, 0x4C8, 0x4CA, 0x4CC, 0x4CE, 0x4D0, 0x53A, 0x53E, 0x542, 0x546, 0x63A, 0x63E, 0x642, 0x646, 0x73A, 0x73E, 0x742, 0x746, 0x83A, 0x83E, 0x842, 0x846 };
-        static readonly int[] Slot1Offsets = { 0x33C, 0x33A, 0x340, 0x33E, 0x23A, 0x53A, 0x22A, 0x22C, 0x22E, 0x230, 0x344, 0x342, 0x348, 0x346, 0x23C, 0x232, 0x34A, 0x234, 0x34C };
-        static readonly ushort[] Slot1Values = { 0x13, 0x14, 0x15, 0x16, 0xA, 0xD, 0x0, 0x1, 0x2, 0x3, 0x17, 0x18, 0x19, 0x1A, 0xB, 0x6, 0x5, 0x4, 0x7 };
         const int RecordStart = 0x1108, RecordSize = 0x220, NameBytes = 0x20C;
 
-        public static void Apply(byte[] sav, PadDevice dev)
+        public static void Apply(byte[] sav, PadDevice dev, int[] layout)
         {
             foreach (int o in PadOffsets) Put(sav, o, 0x7FFF);                               // every controller binding: unbound
             for (int i = 0; i < 4; i++) { Put(sav, 0x32A + 4 * i, 0xFFFF); Put(sav, 0x32C + 4 * i, 0xFFFF); }   // menu accept / back
             Array.Clear(sav, RecordStart, RecordSize * 4);                                   // all four controller records: empty
             if (dev != null)
             {
-                for (int i = 0; i < Slot1Offsets.Length; i++) Put(sav, Slot1Offsets[i], Slot1Values[i]);
+                for (int i = 0; i + 1 < layout.Length; i += 2) Put(sav, layout[i], layout[i + 1]);
                 Put(sav, 0x32A, 0); Put(sav, 0x32C, 1);                                      // menu: A accepts, B goes back
                 byte[] name = Encoding.Unicode.GetBytes(dev.Name);
                 Array.Copy(name, 0, sav, RecordStart, Math.Min(name.Length, NameBytes - 2));
@@ -851,12 +1160,16 @@ namespace Spv3Launcher
                 string value;
                 if (map == "" || map.Equals("spv3a05", StringComparison.OrdinalIgnoreCase) || !missions.TryGetValue(map, out value))
                 {
-                    LastNote = (map == "" ? "no checkpoint yet" : "last map " + map + " is not a campaign mission") + " - starts at the first mission on Legendary";
+                    LastNote = (map == "" ? "no checkpoint yet" : "last map " + map + " is not a campaign mission");
                     map = first; diff = "impossible";
                     if (!missions.TryGetValue(first, out value)) value = "2";
                 }
-                else LastNote = "resumes " + map + " on " + diff;
-                return "\r\n;;; Campaign resume (from the profile's last checkpoint)\r\nset " + variable + " " + value + "\r\ngame_difficulty_set " + diff + "\r\n";
+                else LastNote = "last checkpoint " + map + " on " + diff;
+                // 0.29: nothing is written. The menu no longer reads f3 (its Continue is Halo's own, made to work for
+                // every SPV3 map by the SPV3.4 Extras DLL), and the "first mission on Legendary" fallback set the
+                // difficulty to Legendary after any map that isn't in spv33.xml. Only the note for the report is kept.
+                LastNote += " (Continue is handled in game; nothing written to initc.txt)";
+                return "";
             }
             catch (Exception e) { LastNote = "could not be read: " + e.Message; return ""; }
         }
@@ -958,7 +1271,7 @@ namespace Spv3Launcher
         static readonly Font RowFont = new Font("Segoe UI", 10f);
         static readonly Color Line = Color.FromArgb(0x33, 0x41, 0x4A), Ink = Color.FromArgb(0xE6, 0xEA, 0xEC), Muted = Color.FromArgb(0x9A, 0xA6, 0xAD);
         static readonly Color Accent = Color.FromArgb(0xF2, 0xA3, 0x3A), AccentInk = Color.FromArgb(0x1A, 0x12, 0x06), Good = Color.FromArgb(0x5B, 0xC4, 0x89), Bad = Color.FromArgb(0xE8, 0x7C, 0x6A);
-        const string Version = "0.27 test build";
+        const string Version = "0.30 test build";
 
         readonly string app = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
         readonly Settings set;
@@ -987,6 +1300,8 @@ namespace Spv3Launcher
             { "fov_auto", "Works out the field of view from the shape of your resolution, so wide screens see more to the sides instead of looking zoomed in. The number below shows the result." },
             { "fov", "How wide your view is, in degrees. With Automatic ticked it shows the value worked out for your resolution; untick Automatic to set your own." },
             { "gpu_high", "On laptops with two graphics chips, tells Windows to run SPV3 on the faster one." },
+            { "pad_preset", "The controller layout put into your profile every time the game starts: SPV3's, or one of MCC's Halo: CE layouts, so MCC players get the controls they know. Because of the age of Halo: CE and how it reads controller input, grenades can't be thrown with the left trigger: where MCC has them there, they are on the left bumper instead (the two swap). Reload is on the d-pad. \"Keep my own\" leaves your controller settings alone." },
+            { "kbm_preset", "The keyboard and mouse keys put into your profile every time the game starts: the classic Halo PC keys (SPV3), or MCC's default keys for Halo: CE. \"Keep my own\" leaves your keys alone." },
             { "pad_layout", "Puts the SPV3 controller layout into your profile every time the game starts. Untick it to keep a controller layout you made yourself." },
             { "eax_audio", "EAX 3D sound (through DSOAL): richer sound with echoes and positional effects. It doesn't work well on all hardware and can cause crackling, missing sounds or crashes." },
             { "doom_mode", "Centers your weapon on the screen, the way DOOM does." },
@@ -1098,13 +1413,13 @@ namespace Spv3Launcher
                 t.SetBounds(24, 20, 472, 30); f.Controls.Add(t);
                 Label m = new Label(); m.Text = "SPV3 runs on Halo Custom Edition. Download and install it, then come back here and choose Check again.";
                 m.SetBounds(24, 58, 472, 44); f.Controls.Add(m);
-                Button dl = new Button(); dl.Text = "Download Halo Custom Edition"; dl.SetBounds(24, 108, 260, 36);
+                Button dl = new FlatButton(); dl.Text = "Download Halo Custom Edition"; dl.SetBounds(24, 108, 260, 36);
                 dl.FlatStyle = FlatStyle.Flat; dl.BackColor = Selected; dl.ForeColor = Color.White; dl.FlatAppearance.BorderSize = 0;
                 dl.Click += delegate { try { Process.Start(HaloCeDownload); } catch { } };
                 f.Controls.Add(dl);
                 Label k = new Label(); k.Text = "You do not need a physical Halo PC CD to run SPV3, just your Halo PC CD Key.";
                 k.ForeColor = PageMuted; k.SetBounds(24, 156, 472, 40); f.Controls.Add(k);
-                Button again = new Button(); again.Text = "Check again"; again.SetBounds(290, 214, 110, 34);
+                Button again = new FlatButton(); again.Text = "Check again"; again.SetBounds(290, 214, 110, 34);
                 again.FlatStyle = FlatStyle.Flat; again.FlatAppearance.BorderColor = BtnEdge; again.BackColor = BtnFace;
                 again.Click += delegate
                 {
@@ -1112,7 +1427,7 @@ namespace Spv3Launcher
                     else MessageBox.Show(f, "Halo Custom Edition still isn't installed on this PC.", "SPV3.4");
                 };
                 f.Controls.Add(again);
-                Button close = new Button(); close.Text = "Close"; close.SetBounds(406, 214, 90, 34);
+                Button close = new FlatButton(); close.Text = "Close"; close.SetBounds(406, 214, 90, 34);
                 close.FlatStyle = FlatStyle.Flat; close.FlatAppearance.BorderColor = BtnEdge; close.BackColor = BtnFace; close.DialogResult = DialogResult.Cancel;
                 f.Controls.Add(close); f.CancelButton = close;
                 return f.ShowDialog(this) == DialogResult.OK;
@@ -1174,9 +1489,16 @@ namespace Spv3Launcher
             l.AutoSize = false; l.Size = new Size(w, h); return l;
         }
         // flat button: light grey on the light pages and the bottom bar, blue in the home menu
+        // a button that never draws Windows' own focus frame or "default button" border: under Proton / Wine (Steam Deck)
+        // those show as a blue outline next to our orange controller highlight
+        class FlatButton : Button
+        {
+            protected override bool ShowFocusCues { get { return false; } }
+            public override void NotifyDefault(bool value) { base.NotifyDefault(false); }
+        }
         Button B(Control parent, string text, int x, int y, int w, int h, bool primary)
         {
-            Button b = new Button();
+            Button b = new FlatButton();
             b.Text = text; b.SetBounds(x, y, w, h); b.FlatStyle = FlatStyle.Flat; b.UseVisualStyleBackColor = false;
             b.FlatAppearance.BorderColor = primary ? MenuBtn : BtnEdge; b.FlatAppearance.BorderSize = primary ? 0 : 1;
             b.BackColor = primary ? MenuBtn : BtnFace; b.ForeColor = primary ? Ink : PageInk;
@@ -1409,7 +1731,7 @@ namespace Spv3Launcher
             filesStatus.Left = 1120 - 30 - filesStatus.PreferredWidth - 14;
             string mcc = Checks.FindMcc();
             mccStatus.Text = mcc == null ? "MCC not found on this PC" : "MCC found, SPV3 not installed";
-            if (mccInfo != null) mccInfo.Text = mcc == null ? "MCC was not found on this PC." : mcc;
+            MccRefresh();
             pages["Home"].Invalidate();
         }
 
@@ -1449,7 +1771,7 @@ namespace Spv3Launcher
             mode.SelectedIndexChanged += delegate { UpdateCustom(); UpdateFov(); };
             UpdateCustom();
             fovAuto = C(p, "Automatic Field of View", x1, y, "fov_auto"); y += r;
-            fovAuto.CheckedChanged += delegate { UpdateFov(); };
+            fovAuto.CheckedChanged += delegate { UpdateFov(); FovWarning(); };
             Label fl = L(p, "Field of View", x1, y + 4, 10f, PageInk, false); fl.Font = RowFont;
             fovBox = new NumericUpDown(); fovBox.SetBounds(x1 + ColW - 84, y, 80, 28); fovBox.Minimum = 40; fovBox.Maximum = 150; fovBox.DecimalPlaces = 2; fovBox.Increment = 1;
             fovBox.BackColor = Color.White; fovBox.ForeColor = PageInk; fovBox.Font = RowFont; fovBox.BorderStyle = BorderStyle.FixedSingle;
@@ -1457,14 +1779,16 @@ namespace Spv3Launcher
             fovBox.ValueChanged += delegate
             {
                 if (fovUpdating) return;
-                set.Set("fov", fovBox.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)); UpdateFov();
+                set.Set("fov", fovBox.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)); UpdateFov(); FovWarning();
             };
             p.Controls.Add(fovBox); Hint(fl, "fov"); Hint(fovBox, "fov"); y += r;
             fovLabel = L(p, "", x1, y, 8.5f, PageMuted, false); y += 26;
             Rule(p, x1, y + 4); y += 14;
             C(p, "High-Performance GPU", x1, y, "gpu_high"); y += r;
-            C(p, "SPV3 Controller Layout", x1, y, "pad_layout"); y += 26;
-            Label view = L(p, "Set on every launch; untick to keep your own.  View layout", x1, y, 8.5f, PageMuted, false);
+            if (set.Get("pad_preset") == "") set.Set("pad_preset", set.On("pad_layout") ? "SPV3" : ControlPresets.Keep);
+            DRow(p, "Controller Layout", x1, y, 180, ControlPresets.PadNames, "pad_preset"); y += r;
+            DRow(p, "Mouse & Keyboard", x1, y, 180, ControlPresets.KbmNames, "kbm_preset"); y += 26;
+            Label view = L(p, "Set on every launch.  View controller layout", x1, y, 8.5f, PageMuted, false);
             view.Cursor = Cursors.Hand; view.Click += delegate { ShowControllerLayout(); };
             y += 30;
             Rule(p, x1, y); y += 10;
@@ -1587,30 +1911,10 @@ namespace Spv3Launcher
         }
         void ShowControllerLayout()
         {
-            Image img = Res("controller.png");
-            using (Form f = new Form())
-            {
-                f.Text = "SPV3.4 - SPV3 controller layout"; f.Icon = Icon; f.ClientSize = new Size(820, 640);
-                f.FormBorderStyle = FormBorderStyle.FixedDialog; f.MaximizeBox = false; f.MinimizeBox = false;
-                f.StartPosition = FormStartPosition.CenterParent; f.BackColor = Color.White; f.Font = Font;
-                if (img != null)
-                {
-                    PictureBox pb = new PictureBox(); pb.Image = img; pb.SizeMode = PictureBoxSizeMode.Zoom; pb.SetBounds(232, 120, 360, 276); f.Controls.Add(pb);
-                }
-                string[,] left = { { "Fire", "Right trigger" }, { "Throw grenade", "Left bumper" }, { "Melee", "Right bumper" }, { "Flashlight", "Left trigger" }, { "Zoom", "Right stick click" }, { "Crouch", "Left stick click" } };
-                string[,] right = { { "Jump", "A" }, { "Switch grenade", "B" }, { "Action", "X" }, { "Switch weapon", "Y" }, { "Reload", "D-pad up" }, { "Move / look", "Left / right stick" } };
-                for (int i = 0; i < left.GetLength(0); i++)
-                {
-                    L(f, left[i, 0], 24, 110 + i * 50, 10.5f, PageInk, true);
-                    L(f, left[i, 1], 24, 132 + i * 50, 9f, PageMuted, false);
-                    L(f, right[i, 0], 620, 110 + i * 50, 10.5f, PageInk, true);
-                    L(f, right[i, 1], 620, 132 + i * 50, 9f, PageMuted, false);
-                }
-                Label t = L(f, "SPV3 controller layout", 24, 24, 15f, PageHead, true);
-                Para(f, "Set on every launch while \"SPV3 Controller Layout\" is ticked. Only one controller can be in the profile: the first one connected is used.", 24, 60, 770, 40, PageMuted);
-                Button ok = B(f, "Close", 820 - 24 - 110, 640 - 24 - 34, 110, 34, false); ok.DialogResult = DialogResult.OK; f.AcceptButton = ok; f.CancelButton = ok;
-                f.ShowDialog(this);
-            }
+            string name = set.Get("pad_preset");
+            string txt = ControlPresets.Describe(name);
+            if (txt == "") { MessageBox.Show(this, "\"" + ControlPresets.Keep + "\" is chosen: the launcher leaves your controller layout as you set it in Halo.", "SPV3.4 - Controller layout"); return; }
+            MessageBox.Show(this, txt + "\nSet on every launch. Only one controller can be in the profile: the first one connected is used.", "SPV3.4 - " + name + " controller layout");
         }
         void Opt(CheckBox c, string key) { optionChecks[key] = c; c.CheckedChanged += delegate { ShowPreset(); }; }
         void Opt(ComboBox d, string key) { optionCombos[key] = d; d.SelectedIndexChanged += delegate { ShowPreset(); }; }
@@ -1717,7 +2021,25 @@ namespace Spv3Launcher
             fovUpdating = false;
             fovLabel.Text = fovAuto.Checked
                 ? "Worked out for " + s.Width + " x " + s.Height + " on Display " + ChosenMonitor().Number
+                : FovTooHigh() ? "Above the calculated " + calc.ToString("0.00") + "\u00B0 - not recommended (point here)"
                 : "Automatic would be " + calc.ToString("0.00") + "\u00B0 for " + s.Width + " x " + s.Height;
+            fovLabel.ForeColor = FovTooHigh() ? Warn : PageMuted;
+            tips.SetToolTip(fovLabel, FovTooHigh() ? FovWarningText : "");
+        }
+        const string FovWarningText = "Due to the way Halo was designed, increasing your FOV beyond the calculated value to match the original Xbox can result in poorer aiming, control and an increase in enemy difficulty. It is recommended you play at the calculated FOV, as Bungie intended the game to be played at.";
+        bool fovWarned;   // shown once each time the FOV goes above the calculated value
+        bool FovTooHigh()
+        {
+            if (fovAuto == null || fovAuto.Checked) return false;
+            Size s = ChosenResolution();
+            return (double)ManualFov() > Game.CalculateFov(s.Width, s.Height) + 0.05;
+        }
+        void FovWarning()
+        {
+            if (!FovTooHigh()) { fovWarned = false; return; }
+            if (fovWarned) return;
+            fovWarned = true;
+            BeginInvoke((MethodInvoker)delegate { MessageBox.Show(this, FovWarningText, "SPV3.4 - Field of View", MessageBoxButtons.OK, MessageBoxIcon.Warning); });
         }
         // ---- Controller / keyboard navigation (Steam Deck). D-pad or left stick (or the arrow keys) move a highlight to the
         // nearest button, tick box or list in that direction; A (or Enter) presses it - on a list or number it opens it, the
@@ -1907,6 +2229,7 @@ namespace Spv3Launcher
             else if (c is Label) { navOldFore = c.ForeColor; c.ForeColor = Accent; }
             else { navOldBack = c.BackColor; c.BackColor = Color.FromArgb(0xD6, 0xE6, 0xF5); }
             if (c.CanFocus && !(c is ComboBox)) c.Focus();
+            else { Form fm = c.FindForm(); if (fm != null) fm.ActiveControl = null; }
         }
 
         void SaveSettings()
@@ -1915,24 +2238,113 @@ namespace Spv3Launcher
             catch (Exception e) { MessageBox.Show("Settings could not be saved: " + e.Message, "SPV3.4"); }
         }
 
-        // ---- MCC (not wired in this build)
-        Label mccInfo;
+        // ---- Install to MCC (0.28): puts SPV3 into Halo: The Master Chief Collection from the kit in this folder's mcc\
+        Label mccInfo, mccState;
+        TextBox mccLog;
+        Button mccInstall, mccRemove, mccPlay;
+        readonly List<Label> mccRows = new List<Label>();
         void BuildMcc()
         {
             Panel p = Page("Install to MCC");
-            int x1 = 56, x2 = 56 + ColW + ColGap;
+            int x1 = 56, x2 = 56 + ColW + ColGap, x3 = 56 + 2 * (ColW + ColGap);
             Heading(p, "Install to MCC", x1, 26);
-            Para(p, "Not part of this test build. This page will add SPV3 to Halo: The Master Chief Collection, then become MCC Settings.", x1, 80, ColW, 64, PageInk).Font = RowFont;
-            L(p, "MCC folder", x1, 156, 10f, PageInk, true);
-            string mcc = Checks.FindMcc();
-            mccInfo = Para(p, mcc == null ? "MCC was not found on this PC." : mcc, x1, 180, ColW, 44, PageMuted);
+            Para(p, "Adds SPV3 to Halo: The Master Chief Collection, as its own entry in the Campaigns menu. Your Halo Custom Edition copy of SPV3 keeps working; MCC reads the SPV3 maps from this folder.", x1, 80, ColW, 84, PageInk).Font = RowFont;
+            L(p, "MCC folder", x1, 176, 10f, PageInk, true);
+            mccInfo = Para(p, "", x1, 198, ColW, 40, PageMuted);
+            L(p, "Status", x1, 246, 10f, PageInk, true);
+            mccState = Para(p, "", x1, 268, ColW, 60, PageInk);
+            mccLog = new TextBox(); mccLog.Multiline = true; mccLog.ReadOnly = true; mccLog.ScrollBars = ScrollBars.Vertical;
+            mccLog.SetBounds(x1, 336, ColW, 300); mccLog.Font = new Font("Segoe UI", 9f); mccLog.BackColor = Color.White; mccLog.ForeColor = PageInk;
+            mccLog.BorderStyle = BorderStyle.FixedSingle; p.Controls.Add(mccLog);
+
             Heading(p, "What Gets Installed", x2, 26);
-            string[] what = { "SPV3 game files", "SPV3 in the Campaigns menu", "SPV3 maps from the Steam Workshop" };
-            for (int i = 0; i < what.Length; i++) { L(p, what[i], x2, 80 + i * 38, 10f, PageInk, false).Font = RowFont; L(p, "Not installed", x2 + ColW - 90, 80 + i * 38, 10f, PageMuted, false); Rule(p, x2, 108 + i * 38); }
+            string[] what = { "SPV3 engine for MCC (halo1.dll wrapper)", "SPV3 in the Campaigns menu", "Gold menus", "SPV3 maps (read from this folder)" };
+            for (int i = 0; i < what.Length; i++)
+            {
+                L(p, what[i], x2, 80 + i * 38, 10f, PageInk, false).Font = RowFont;
+                Label st = L(p, "", x2 + ColW - 96, 80 + i * 38, 10f, PageMuted, false); mccRows.Add(st);
+                Rule(p, x2, 108 + i * 38);
+            }
+            Para(p, "Play SPV3 in MCC with anti-cheat disabled: when you start MCC from Steam, choose \"Play Halo: MCC with anti-cheat disabled\". Remove puts MCC back exactly as it was, so you can play online again.", x2, 250, ColW, 110, PageMuted);
+
+
+            Heading(p, "Steam Workshop", x3, 26);
+            Para(p, "MCC lists SPV3 from small Workshop items. Subscribe to each one in Steam (they download in seconds); the real maps come from this folder.", x3, 80, ColW, 64, PageInk).Font = RowFont;
+            MccKit.Kit kit = MccKit.Load(app);
+            int wy = 156;
+            if (kit != null)
+                foreach (string[] w in kit.Workshop)
+                {
+                    string id = w[0];
+                    Button wb = B(p, w[1], x3, wy, ColW, 36, false);
+                    wb.Click += delegate { OpenSteam("steam://url/CommunityFilePage/" + id, "https://steamcommunity.com/sharedfiles/filedetails/?id=" + id); };
+                    wy += 46;
+                }
+
             Panel bar = BottomBar(p);
-            Button install = BarButton(bar, "Install", 56); install.Enabled = false;
-            BarButton(bar, "Back", 56 + 152).Click += delegate { Show("Home"); };
-            L(bar, "Version " + Version, 56 + 2 * 152 + 24, BarH / 2 - 9, 9.5f, BarMuted, false);
+            mccInstall = BarButton(bar, "Install", 56);
+            mccRemove = BarButton(bar, "Remove", 56 + 152);
+            mccPlay = BarButton(bar, "Start MCC", 56 + 2 * 152);
+            BarButton(bar, "Back", 56 + 3 * 152).Click += delegate { Show("Home"); };
+            L(bar, "Version " + Version, 56 + 4 * 152 + 24, BarH / 2 - 9, 9.5f, BarMuted, false);
+            mccInstall.Click += delegate { MccRun(true); };
+            mccRemove.Click += delegate
+            {
+                if (MessageBox.Show(this, "Remove SPV3 from MCC? MCC goes back to how it was before SPV3 was installed.", "SPV3.4 - MCC", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) == DialogResult.OK) MccRun(false);
+            };
+            mccPlay.Click += delegate
+            {
+                OpenSteam("steam://rungameid/976730", null);
+                mccLog.AppendText("Starting MCC through Steam. Choose \"anti-cheat disabled\" when Steam asks." + Environment.NewLine);
+            };
+            MccRefresh();
+        }
+        void OpenSteam(string steamUrl, string webUrl)
+        {
+            try { Process.Start(steamUrl); }
+            catch { if (webUrl != null) try { Process.Start(webUrl); } catch { } }
+        }
+        void MccRefresh()
+        {
+            if (mccInfo == null) return;
+            string mcc = Checks.FindMcc();
+            bool inst, work;
+            mccInfo.Text = mcc ?? "MCC was not found on this PC. Install it from Steam first.";
+            mccState.Text = MccKit.Describe(app, mcc, out inst, out work);
+            Dictionary<string, string> man = MccKit.Manifest(mcc);
+            Func<string, bool> has = delegate (string rel) { return man != null && man.ContainsKey(rel); };
+            bool gold = false; if (man != null) foreach (string k in man.Keys) if (k.IndexOf(@"gold\texturepacks", StringComparison.OrdinalIgnoreCase) >= 0) gold = true;
+            bool[] on = { has(@"halo1\halo1.dll"), has(@"MCC\Binaries\Win64\version.dll"), gold, has(@"halo1\spv3mcc\spv3mcc.ini") };
+            for (int i = 0; i < mccRows.Count; i++) { mccRows[i].Text = on[i] ? "Installed" : "Not installed"; mccRows[i].ForeColor = on[i] ? Good : PageMuted; }
+            mccInstall.Text = inst ? "Update" : "Install";
+            mccInstall.Enabled = mcc != null && MccKit.Load(app) != null;
+            mccRemove.Enabled = inst;
+            mccPlay.Enabled = mcc != null;
+            if (mccStatus != null) mccStatus.Text = mcc == null ? "MCC not found on this PC" : inst ? (work ? "MCC: SPV3 needs reinstalling" : "MCC: SPV3 installed") : "MCC found, SPV3 not installed";
+        }
+        void MccRun(bool install)
+        {
+            string mcc = Checks.FindMcc();
+            if (mcc == null) return;
+            mccInstall.Enabled = mccRemove.Enabled = false;
+            mccLog.Text = (install ? "Installing SPV3 into MCC..." : "Removing SPV3 from MCC...") + Environment.NewLine;
+            Action<string> log = delegate (string s) { try { BeginInvoke((MethodInvoker)delegate { mccLog.AppendText(s + Environment.NewLine); }); } catch { } };
+            System.Threading.Thread t = new System.Threading.Thread(delegate ()
+            {
+                string err;
+                try { err = install ? MccKit.Install(app, mcc, log) : MccKit.Remove(mcc, log); }
+                catch (Exception e) { err = "Stopped: " + e.Message + (e is UnauthorizedAccessException || e is IOException ? " (is MCC or Steam using the file? Close MCC and try again)" : ""); }
+                try
+                {
+                    BeginInvoke((MethodInvoker)delegate
+                    {
+                        if (err != null) { mccLog.AppendText(err + Environment.NewLine); MessageBox.Show(this, err, "SPV3.4 - MCC", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                        MccRefresh();
+                    });
+                }
+                catch { }
+            });
+            t.IsBackground = true; t.Start();
         }
 
         // ---- News and updates. One public file in SPV3's GitHub repository, read when the launcher opens (if "Check for
@@ -2049,7 +2461,14 @@ namespace Spv3Launcher
             });
             t.IsBackground = true; t.Start();
         }
-        static double VersionNumber(string v) { Match m = Regex.Match(v ?? "", @"\d+(\.\d+)?"); double x; return m.Success && double.TryParse(m.Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out x) ? x : 0; }
+        // "0.27.1" > "0.27": compared part by part (up to four parts), so a third number counts
+        static long VersionNumber(string v)
+        {
+            Match m = Regex.Match(v ?? "", @"\d+(\.\d+)*"); if (!m.Success) return 0;
+            string[] p = m.Value.Split('.'); long r = 0;
+            for (int k = 0; k < 4; k++) { long n = 0; if (k < p.Length) long.TryParse(p[k], out n); r = r * 10000 + Math.Min(n, 9999); }
+            return r;
+        }
         bool DevFolder { get { return Directory.Exists(Path.Combine(app, "tags")); } }   // a development folder has newer files than the release
         // which released files differ from the player's (runs on a background thread)
         List<string> FindOutdated()
@@ -2334,9 +2753,15 @@ namespace Spv3Launcher
                         string stamp = DateTime.Now.ToString("yyyy-MM-dd HHmm");
                         string tmp = Path.Combine(app, "_update_tmp"), backup = Path.Combine(Path.Combine(app, "_update_backup"), stamp);
                         List<string> log = new List<string>(); List<int> ready = new List<int>();
-                        Action<string, int> show = delegate (string text, int prog) { try { f.BeginInvoke((MethodInvoker)delegate { status.Text = text; if (prog >= 0) bar.Value = Math.Min(1000, prog); }); } catch { } };
+                        Action<string, int> show = delegate (string text, int pv) { try { f.BeginInvoke((MethodInvoker)delegate { status.Text = text; if (pv >= 0) bar.Value = Math.Min(1000, pv); }); } catch { } };
                         Action<int, string> mark = delegate (int i, string text) { try { f.BeginInvoke((MethodInvoker)delegate { lv.Items[i].SubItems[4].Text = text; lv.EnsureVisible(i); }); } catch { } };
                         long done = 0;
+                        // the bar counts every stage: downloading, unpacking files out of zips, and installing (backing up
+                        // the old file and moving the new one in); each counts by size
+                        long unpackTotal = 0, installTotal = 0;
+                        foreach (string[] pl0 in plan) if (pl0[3].Length == 0) { long sz0 = ReleaseSize(pl0[0]); installTotal += sz0; if (PackageOf(pl0[0]) >= 0) unpackTotal += sz0; }
+                        long work = Math.Max(1, total + unpackTotal + installTotal), worked = 0;   // worked: unpacked + installed so far
+                        Func<long, int> prog = delegate (long extra) { return (int)Math.Min(1000, (done + worked + extra) * 1000 / work); };
                         // downloads one link to a file, showing progress (throws on any problem)
                         Action<string, string, long, string> fetch = delegate (string url, string to, long size, string label)
                         {
@@ -2350,7 +2775,7 @@ namespace Spv3Launcher
                                 {
                                     if (cancel) throw new OperationCanceledException();
                                     dst.Write(buf, 0, n); got += n;
-                                    if (Environment.TickCount - tick > 250) { tick = Environment.TickCount; show("Downloading " + label + " - " + SizeText(got) + (size > 0 ? " of " + SizeText(size) : ""), total > 0 ? (int)((done + got) * 1000 / total) : -1); }
+                                    if (Environment.TickCount - tick > 250) { tick = Environment.TickCount; show("Downloading " + label + " - " + SizeText(got) + (size > 0 ? " of " + SizeText(size) : ""), prog(got)); }
                                 }
                             }
                         };
@@ -2364,7 +2789,7 @@ namespace Spv3Launcher
                             {
                                 mark(i, "downloading");
                                 fetch(pl[2], part, size, pl[0]);
-                                mark(i, "checking");
+                                mark(i, "checking"); show("Checking " + pl[0], prog(0));
                                 long len = new FileInfo(part).Length;
                                 if (size > 0 && len != size) throw new Exception("downloaded " + SizeText(len) + ", expected " + SizeText(size));
                                 if (Sha256(part) != rf[1]) throw new Exception("fingerprint does not match news.json");
@@ -2408,10 +2833,23 @@ namespace Spv3Launcher
                                                 if (ze == null && en.EndsWith("/" + want, StringComparison.OrdinalIgnoreCase) && en.IndexOf('/') == en.Length - want.Length - 1) ze = e2;
                                             }
                                             if (ze == null) throw new Exception("not found in " + packages[z][0]);
-                                            mark(i, "unpacking"); show("Unpacking " + pl[0], -1);
+                                            mark(i, "unpacking");
+                                            long size = ReleaseSize(pl[0]);
                                             Directory.CreateDirectory(Path.GetDirectoryName(part));
-                                            using (Stream src = ze.Open()) using (FileStream dst = File.Create(part)) src.CopyTo(dst);
-                                            long size = ReleaseSize(pl[0]), plen = new FileInfo(part).Length;
+                                            using (Stream src = ze.Open()) using (FileStream dst = File.Create(part))
+                                            {
+                                                byte[] ub = new byte[1 << 16]; int un; long uget = 0; int ut = Environment.TickCount;
+                                                show("Unpacking " + pl[0], prog(0));
+                                                while ((un = src.Read(ub, 0, ub.Length)) > 0)
+                                                {
+                                                    if (cancel) throw new OperationCanceledException();
+                                                    dst.Write(ub, 0, un); uget += un;
+                                                    if (Environment.TickCount - ut > 250) { ut = Environment.TickCount; show("Unpacking " + pl[0] + " - " + SizeText(uget) + (size > 0 ? " of " + SizeText(size) : ""), prog(Math.Min(uget, size > 0 ? size : uget))); }
+                                                }
+                                            }
+                                            worked += size;
+                                            show("Checking " + pl[0], prog(0));
+                                            long plen = new FileInfo(part).Length;
                                             if (size > 0 && plen != size) throw new Exception("unpacked " + SizeText(plen) + ", expected " + SizeText(size));
                                             if (Sha256(part) != ReleaseFile(pl[0])[1]) throw new Exception("fingerprint does not match news.json");
                                             ready.Add(i); mark(i, "downloaded"); log.Add("checked  " + pl[0] + " (from " + packages[z][0] + ")");
@@ -2432,7 +2870,7 @@ namespace Spv3Launcher
                                 string[] pl = plan[i]; string part = Path.Combine(tmp, pl[0].Replace('/', '\\')) + ".part";
                                 try
                                 {
-                                    show("Installing " + pl[0], -1);
+                                    show("Installing " + pl[0], prog(0));
                                     Directory.CreateDirectory(Path.GetDirectoryName(pl[1]));
                                     if (File.Exists(pl[1]))
                                     {
@@ -2447,6 +2885,7 @@ namespace Spv3Launcher
                                         else File.Delete(pl[1]);
                                     }
                                     File.Move(part, pl[1]);
+                                    worked += ReleaseSize(pl[0]); show("Installed " + pl[0], prog(0));
                                     installed++; mark(i, "installed"); log.Add("installed " + pl[0] + " -> " + pl[1]);
                                 }
                                 catch (Exception e) { mark(i, "failed"); log.Add("FAILED   " + pl[0] + " (install): " + e.Message); }
@@ -2669,7 +3108,12 @@ namespace Spv3Launcher
                     byte[] b = File.ReadAllBytes(lastprof);
                     int end = Array.IndexOf(b, (byte)0); if (end < 0) end = b.Length;
                     string dir = Encoding.Default.GetString(b, 0, end).TrimEnd('\\');
-                    if (dir.Length > 0 && File.Exists(Path.Combine(dir, "blam.sav"))) { profileNote = "profile: " + Path.GetFileName(dir) + AddControls(Path.Combine(dir, "blam.sav")); return; }
+                    // only a profile inside this SPV3 folder counts: a folder copied from another PC (or another SPV3 folder on
+                    // this one) can carry a lastprof.txt that points somewhere else, and the game would then use that profile
+                    bool inside = false;
+                    try { inside = dir.Length > 0 && Path.GetFullPath(dir).TrimEnd('\\').StartsWith(Path.GetFullPath(saves).TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase); } catch { }
+                    if (inside && File.Exists(Path.Combine(dir, "blam.sav"))) { profileNote = "profile: " + Path.GetFileName(dir) + AddControls(Path.Combine(dir, "blam.sav")); return; }
+                    if (dir.Length > 0 && !inside) lastprofNote = " (lastprof.txt pointed outside this SPV3 folder, at " + dir + " - reset)";
                 }
                 string chosen = null;
                 foreach (string d in Directory.GetDirectories(saves))
@@ -2692,11 +3136,12 @@ namespace Spv3Launcher
                 outb[n] = 0;
                 Encoding.ASCII.GetBytes("lam.sav", 0, 7, outb, n + 1);
                 File.WriteAllBytes(lastprof, outb);
-                profileNote = "profile: " + Path.GetFileName(chosen) + " (set as the game's profile by the launcher)" + AddControls(Path.Combine(chosen, "blam.sav"));
+                profileNote = "profile: " + Path.GetFileName(chosen) + " (set as the game's profile by the launcher)" + lastprofNote + AddControls(Path.Combine(chosen, "blam.sav"));
             }
             catch (Exception e) { profileNote = "profile could not be set up: " + e.Message; }
         }
         string profileNote = "profile: not checked yet";
+        string lastprofNote = "";
 
         // Every launch, like the old SPV3 loader, the active profile gets: the chosen frame rate (default uncapped - a new Halo
         // profile is locked to 30 FPS), high audio quality and variety, and EAX / hardware audio when the DSOAL sound files are
@@ -2717,20 +3162,25 @@ namespace Spv3Launcher
                 bool dsoal = set.On("eax_audio") && File.Exists(Path.Combine(app, "dsoal-aldrv.dll")) && File.Exists(Path.Combine(app, "dsound.dll"));
                 b[0x0B7B] = (byte)(dsoal ? 1 : 0); b[0x0B7C] = (byte)(dsoal ? 1 : 0);
                 string msg = ", frame rate " + (fr == "" ? "60 FPS" : fr) + ", audio high" + (dsoal ? " with EAX" : "");
-                if (!set.On("pad_layout"))
+                string kbm = set.Get("kbm_preset");
+                if (ControlPresets.ApplyKbm(b, kbm)) msg += ", keys: " + kbm;
+                string padName = set.Get("pad_preset");
+                if (padName == "") padName = set.On("pad_layout") ? "SPV3" : ControlPresets.Keep;
+                int[] layout = ControlPresets.Pad(padName);
+                if (layout == null)
                 {
                     PadLayout.FixChecksum(b);
                     File.WriteAllBytes(sav, b);
-                    return msg + ", controller layout: setting off, controllers left as they are";
+                    return msg + ", controller layout: kept as the player set it";
                 }
                 string before = PadLayout.Describe(b);
                 List<string> notes = new List<string>();
                 List<PadDevice> pads = Pads.Connected(notes);
                 PadDevice use = pads.Count > 0 ? pads[0] : null;
-                PadLayout.Apply(b, use);
+                PadLayout.Apply(b, use, layout);
                 File.WriteAllBytes(sav, b);
                 msg += ", controllers plugged in: " + pads.Count + ", before: " + before + ", now: " + PadLayout.Describe(b)
-                    + (use != null ? " with the SPV3 layout" : "");
+                    + (use != null ? " with the " + padName + " layout" : "");
                 if (pads.Count > 1) msg += " (only the first is used - more than one in a profile can crash the game)";
                 foreach (string n in notes) msg += "; " + n;
                 return msg;

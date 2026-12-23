@@ -64,7 +64,8 @@ static float g_surface_friction = 0.8f, g_neck_friction = 0.1f, g_wrist_friction
 static float g_gravity = -4.0f, g_max_speed = 40.0f;
 static int g_substeps = 4;
 static float g_body_density = 11700.0f;    /* kg per cubic world unit: a marine weighs about 80 kg */
-static float g_spawn_mass_scale = 1.0f;   /* per-body weight multiplier, set by the caller before sp_spawn */
+static float g_spawn_mass_scale = 1.0f;
+static float g_loose = 1.0f;              /* ragdoll looseness: 1 = MCC mod feel; higher = wider joint limits, less joint friction, softer springs */   /* per-body weight multiplier, set by the caller before sp_spawn */
 static float g_prop_density = 22600.0f;    /* 800 kg per cubic metre */
 
 typedef struct {
@@ -944,7 +945,7 @@ SP_API int sp_spawn(int rig, const float *nodes, int n, const float *vel, int gr
         bd.type = b3_dynamicBody;
         bd.position = init[i].p; bd.rotation = init[i].q;
         bd.linearVelocity = v;
-        bd.linearDamping = 0.03f; bd.angularDamping = 0.12f;
+        bd.linearDamping = 0.03f; bd.angularDamping = 0.12f / g_loose;
         bd.enableSleep = true; bd.sleepThreshold *= 0.4f;
         bd.enableContactRecycling = false;
         body = b3CreateBody(g_world, &bd);
@@ -972,7 +973,7 @@ SP_API int sp_spawn(int rig, const float *nodes, int n, const float *vel, int gr
         fa = inv_mul(init[pn], init[i]); fb = b3Transform_identity;
         if (neck || wrist || ankle || carrier) {
             float ma = b3Body_GetMass(pb), mb = b3Body_GetMass(cb), red = (ma > 0 && mb > 0) ? ma * mb / (ma + mb) : 0;
-            friction = red * (neck ? g_neck_friction : ankle ? 0.30f : carrier ? 0.30f : g_wrist_friction);
+            friction = red * (neck ? g_neck_friction : ankle ? 0.30f : carrier ? 0.30f : g_wrist_friction) / (g_loose * g_loose);
         }
         if (flap || ((N->joint & J_FIXED) && !sack)) {
             b3WeldJointDef j = b3DefaultWeldJointDef();
@@ -1015,7 +1016,7 @@ SP_API int sp_spawn(int rig, const float *nodes, int n, const float *vel, int gr
             j.enableLimit = true;
             j.lowerAngle = clampf(lower, -0.99f * B3_PI, 0.99f * B3_PI); j.upperAngle = clampf(upper, -0.99f * B3_PI, 0.99f * B3_PI);
             if (j.lowerAngle > j.upperAngle) { swap = j.lowerAngle; j.lowerAngle = j.upperAngle; j.upperAngle = swap; }
-            j.enableSpring = soft; j.targetAngle = 0; j.hertz = soft ? 0.9f : 0; j.dampingRatio = soft ? (neck ? 1.0f : 0.25f) : 0;
+            j.enableSpring = soft; j.targetAngle = 0; j.hertz = soft ? 0.9f / g_loose : 0; j.dampingRatio = soft ? (neck ? 1.0f : 0.25f) : 0;
             j.enableMotor = friction > 0; j.maxMotorTorque = friction; j.motorSpeed = 0;
             b3CreateRevoluteJoint(g_world, &j);
         } else if (ankle) {
@@ -1027,7 +1028,7 @@ SP_API int sp_spawn(int rig, const float *nodes, int n, const float *vel, int gr
             j = b3DefaultRevoluteJointDef();
             j.base.bodyIdA = pb; j.base.bodyIdB = cb; j.base.localFrameA = fa; j.base.localFrameB = fb;
             j.enableLimit = true; j.lowerAngle = -35.0f * B3_PI / 180; j.upperAngle = 35.0f * B3_PI / 180;
-            j.enableSpring = soft; j.targetAngle = 0; j.hertz = soft ? 0.9f : 0; j.dampingRatio = soft ? 0.85f : 0;
+            j.enableSpring = soft; j.targetAngle = 0; j.hertz = soft ? 0.9f / g_loose : 0; j.dampingRatio = soft ? 0.85f : 0;
             j.enableMotor = friction > 0; j.motorSpeed = 0; j.maxMotorTorque = friction;
             b3CreateRevoluteJoint(g_world, &j);
         } else {
@@ -1049,11 +1050,12 @@ SP_API int sp_spawn(int rig, const float *nodes, int n, const float *vel, int gr
             j.enableConeLimit = true;
             cone = clampf(0.5f * N->vector_range, 6.0f * B3_PI / 180, 90.0f * B3_PI / 180);
             if (sack) cone = 20.0f * B3_PI / 180; else if (hip && cone > 45.0f * B3_PI / 180) cone = 45.0f * B3_PI / 180;
+            if (!sack) cone = clampf(cone * g_loose, 6.0f * B3_PI / 180, (hip ? 70.0f : 100.0f) * B3_PI / 180);
             j.coneAngle = cone;
             j.enableTwistLimit = true;
-            if (hip) { j.lowerTwistAngle = -(left ? 20.0f : 8.0f) * B3_PI / 180; j.upperTwistAngle = (left ? 8.0f : 20.0f) * B3_PI / 180; }
-            else { j.lowerTwistAngle = (sack ? -15.0f : -25.0f) * B3_PI / 180; j.upperTwistAngle = (sack ? 15.0f : 25.0f) * B3_PI / 180; }
-            j.enableSpring = soft || sack; j.hertz = sack ? 0.65f : soft ? 0.9f : 0;
+            if (hip) { j.lowerTwistAngle = -(left ? 20.0f : 8.0f) * g_loose * B3_PI / 180; j.upperTwistAngle = (left ? 8.0f : 20.0f) * g_loose * B3_PI / 180; }
+            else { j.lowerTwistAngle = (sack ? -15.0f : -25.0f * g_loose) * B3_PI / 180; j.upperTwistAngle = (sack ? 15.0f : 25.0f * g_loose) * B3_PI / 180; }
+            j.enableSpring = soft || sack; j.hertz = sack ? 0.65f : soft ? 0.9f / g_loose : 0;
             j.dampingRatio = sack ? 0.9f : soft ? (neck ? 1.0f : 0.25f) : 0;
             j.targetRotation = b3Quat_identity;
             j.enableMotor = friction > 0; j.maxMotorTorque = friction; j.motorVelocity = (b3Vec3){0, 0, 0};
@@ -1121,6 +1123,7 @@ SP_API int sp_init(sp_log_fn log, float gravity, float surface_friction, int sub
     return SP_RIG_COUNT;
 }
 int __stdcall _DllMainCRTStartup(void *h, unsigned r, void *p) { (void)h; (void)r; (void)p; return 1; }
+SP_API void sp_set_looseness(float l) { g_loose = (l >= 0.5f && l <= 4.0f) ? l : 1.0f; }
 SP_API void sp_set_mass_scale(float s) { g_spawn_mass_scale = (s > 0.05f && s < 20.0f) ? s : 1.0f; }
 SP_API float sp_mass(int h) { return (h >= 0 && h < SP_MAX_RAGDOLLS && g_rd[h].used) ? g_rd[h].mass : 0; }
 
