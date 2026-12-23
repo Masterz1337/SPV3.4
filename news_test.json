@@ -1,12 +1,29 @@
 {
   "_about": "TEST CHANNEL, currently a copy of news.json: launchers with news_channel=test in spv3_launcher.ini read this file and get the same news and updates as everyone else.",
-  "message": "New firefight test maps (Dec 15): Covenant vs Flood on 5 maps, plus Tower Valley and Keyes Gravity Lift. See the UPDATES bar below. New install? Click here for the full download first.",
+  "message": "Dec 23 test update: launcher 0.30 with MCC control presets, and Continue (mission resume) fixed. See the UPDATES bar below. New install? Click here for the full download first.",
   "message_link": "https://www.mediafire.com/file_premium/z8j2wl98yufcasb/SPV3.4_2026-12-13.zip/file",
-  "latest_launcher": "0.25",
+  "latest_launcher": "0.30",
   "update_page": "https://github.com/Masterz1337/SPV3.4/releases/latest",
-  "update_notes": "Dec 15 firefight test build (one zip, 1.9 GB): all 5 Covenant vs Flood maps, the 10 Spartan firefight maps, the new Tower Valley and Keyes Gravity Lift (Spartan vs Covenant), and the main menu (ui). Fixes: armor abilities (sword, VISR, speed boost, flashlight) now switch off when you die, so no extra weapon after respawning; CvF Flood drop Elite weapons; dying no longer crashes the new maps. Not in this build yet: Beach, and the Spartan vs Flood versions of Tower Valley and Keyes - their menu buttons won't load. Also still current: SPV3.4 Extras v0.44 (Dec 14 ragdoll fix).",
+  "update_notes": "Dec 23 test update (programs only, no maps): launcher 0.30 - Settings now has Controller Layout and Mouse & Keyboard presets: SPV3's layout or any of MCC's Halo: CE layouts (Default, Bumper Jumper, Recon and the rest), so MCC players get the controls they know; grenades can't go on the left trigger in Halo CE, so where MCC has them there they are on the left bumper. SPV3.4 Extras v0.47 - Continue / mission resume works again (it was stuck on the loading screen). Updated SPV3 physics. Still current: the Dec 15 firefight test maps.",
   "files": [
-    { "path": "controls/spv3.4_extras.dll", "sha256": "3313c9c52f409fca1e1e9e60a8c2a2eb99eed6b1dc1968a5aea86b81554a3755", "size": 215040, "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updates/2026-12-14/controls/spv3.4_extras.dll" }
+    {
+      "path": "SPV3.4.exe",
+      "sha256": "08bc119a2e387bb07195f06e525c729c22941f97a6b9ab0ae417666af140a777",
+      "size": 1198592,
+      "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updates/2026-12-23/SPV3.4.exe"
+    },
+    {
+      "path": "controls/spv3.4_extras.dll",
+      "sha256": "2b1c0f03be44551bdf9ca632a1b6413e62332b67dbdac5bef3f7f306dc2eec3e",
+      "size": 221696,
+      "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updates/2026-12-23/controls/spv3.4_extras.dll"
+    },
+    {
+      "path": "controls/spv3_physics.dll",
+      "sha256": "98ec52433cf1dbcd70888d952618720441c770105c0e8c1bf0d416ef400ae298",
+      "size": 1039360,
+      "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updates/2026-12-23/controls/spv3_physics.dll"
+    }
   ],
   "packages": [
     {
