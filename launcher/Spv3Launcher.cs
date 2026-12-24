@@ -1,4 +1,4 @@
-// SPV3.4 launcher / configurator - test build 0.30 (0.30: controller and mouse & keyboard presets in Settings - SPV3 and all of MCC's Halo: CE layouts, for the CE profile; 0.29: no more campaign-resume lines in initc.txt (they forced Legendary); 0.28: the Install to MCC page installs and removes SPV3 for MCC from the mcc folder; 0.27.2: the install progress bar counts unpacking and installing too, no Windows focus outline on buttons (blue under Proton next to the controller highlight); 0.27.1: warning when the FOV is set above the calculated value, a lastprof.txt pointing outside this SPV3 folder is ignored, and launcher versions compare all three numbers; 0.27: updates can come as zips ("packages" in news.json); 0.26.2: MediaFire direct (premium) links; 0.26.1: news_channel=test reads news_test.json; 0.26: updates bar under the news with manual or automatic install; 0.25.3: credits drop-down, "Twitter" link; 0.25: news and update notices from GitHub; 0.24: borderless at any resolution, community links; 0.23: hover help, display choice, Chimera interpolation levels, custom resolution, live FOV). First version Written by Claude, 2026-12-03.
+// SPV3.4 launcher / configurator - test build 0.30.1 (0.30.1: Install to MCC takes over an older SPV3 menu DLL left by the test bats instead of refusing it as another mod; 0.30: controller and mouse & keyboard presets in Settings - SPV3 and all of MCC's Halo: CE layouts, for the CE profile; 0.29: no more campaign-resume lines in initc.txt (they forced Legendary); 0.28: the Install to MCC page installs and removes SPV3 for MCC from the mcc folder; 0.27.2: the install progress bar counts unpacking and installing too, no Windows focus outline on buttons (blue under Proton next to the controller highlight); 0.27.1: warning when the FOV is set above the calculated value, a lastprof.txt pointing outside this SPV3 folder is ignored, and launcher versions compare all three numbers; 0.27: updates can come as zips ("packages" in news.json); 0.26.2: MediaFire direct (premium) links; 0.26.1: news_channel=test reads news_test.json; 0.26: updates bar under the news with manual or automatic install; 0.25.3: credits drop-down, "Twitter" link; 0.25: news and update notices from GitHub; 0.24: borderless at any resolution, community links; 0.23: hover help, display choice, Chimera interpolation levels, custom resolution, live FOV). First version Written by Claude, 2026-12-03.
 // One file, C# 5, builds with the .NET Framework compiler that ships with Windows (see _claude_spv3_launcher_build.bat in L3K).
 // Everything it writes stays inside its own folder (profile\, spv3_launcher.ini, SPV3_test_report.txt),
 // except one optional per-user Windows value for the "high-performance GPU" switch.
@@ -540,12 +540,16 @@ namespace Spv3Launcher
             {
                 string dst = mccPath(rel), b = Path.Combine(bak, rel);
                 if (old.ContainsKey(rel) || !File.Exists(dst) || File.Exists(b)) return;   // ours from before, nothing there, or already kept
+                if (rel.Equals(@"MCC\Binaries\Win64\version.dll", StringComparison.OrdinalIgnoreCase) && IsSpv3Menu(dst)) return;   // an older SPV3 menu
                 Directory.CreateDirectory(Path.GetDirectoryName(b)); File.Copy(dst, b, false);
                 log("Kept the existing " + rel + " in spv3_backup");
             };
-            // a different mod's version.dll: don't take it over
+            // a different mod's version.dll: don't take it over. An SPV3 menu DLL put in by hand or by the team's older test
+            // bats (no spv3_installed.txt) is ours: it is replaced, and not kept in spv3_backup (Remove takes it out)
             string vd = @"MCC\Binaries\Win64\version.dll";
-            if (File.Exists(mccPath(vd)) && !old.ContainsKey(vd))
+            bool ourOldMenu = File.Exists(mccPath(vd)) && !old.ContainsKey(vd) && IsSpv3Menu(mccPath(vd));
+            if (ourOldMenu) log("An older SPV3 menu (MCC\\Binaries\\Win64\\version.dll) is there: it will be updated");
+            if (File.Exists(mccPath(vd)) && !old.ContainsKey(vd) && !ourOldMenu)
                 return "Another MCC mod already uses MCC\\Binaries\\Win64\\version.dll. Remove that mod first (SPV3's menu needs that file); nothing was changed.";
             bool done = false;
             try
@@ -599,6 +603,12 @@ namespace Spv3Launcher
             }
             log("Done. Start MCC with anti-cheat disabled; SPV3 is in the Campaigns menu.");
             return null;
+        }
+        // the SPV3 menu DLL says so in its text ("SPV3 menu for MCC - test build N")
+        static bool IsSpv3Menu(string path)
+        {
+            try { byte[] b = File.ReadAllBytes(path); return b.Length < 4000000 && Encoding.ASCII.GetString(b).Contains("SPV3 menu for MCC"); }
+            catch { return false; }
         }
         static void WriteSetting(string mcc, string rel, string text, Dictionary<string, string> old, Action<string> backup, List<string> lines)
         {
@@ -1271,7 +1281,7 @@ namespace Spv3Launcher
         static readonly Font RowFont = new Font("Segoe UI", 10f);
         static readonly Color Line = Color.FromArgb(0x33, 0x41, 0x4A), Ink = Color.FromArgb(0xE6, 0xEA, 0xEC), Muted = Color.FromArgb(0x9A, 0xA6, 0xAD);
         static readonly Color Accent = Color.FromArgb(0xF2, 0xA3, 0x3A), AccentInk = Color.FromArgb(0x1A, 0x12, 0x06), Good = Color.FromArgb(0x5B, 0xC4, 0x89), Bad = Color.FromArgb(0xE8, 0x7C, 0x6A);
-        const string Version = "0.30 test build";
+        const string Version = "0.30.1 test build";
 
         readonly string app = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
         readonly Settings set;
