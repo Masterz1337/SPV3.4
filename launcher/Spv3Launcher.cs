@@ -1,4 +1,4 @@
-// SPV3.4 launcher / configurator - test build 0.30.1 (0.30.1: Install to MCC takes over an older SPV3 menu DLL left by the test bats instead of refusing it as another mod; 0.30: controller and mouse & keyboard presets in Settings - SPV3 and all of MCC's Halo: CE layouts, for the CE profile; 0.29: no more campaign-resume lines in initc.txt (they forced Legendary); 0.28: the Install to MCC page installs and removes SPV3 for MCC from the mcc folder; 0.27.2: the install progress bar counts unpacking and installing too, no Windows focus outline on buttons (blue under Proton next to the controller highlight); 0.27.1: warning when the FOV is set above the calculated value, a lastprof.txt pointing outside this SPV3 folder is ignored, and launcher versions compare all three numbers; 0.27: updates can come as zips ("packages" in news.json); 0.26.2: MediaFire direct (premium) links; 0.26.1: news_channel=test reads news_test.json; 0.26: updates bar under the news with manual or automatic install; 0.25.3: credits drop-down, "Twitter" link; 0.25: news and update notices from GitHub; 0.24: borderless at any resolution, community links; 0.23: hover help, display choice, Chimera interpolation levels, custom resolution, live FOV). First version Written by Claude, 2026-12-03.
+// SPV3.4 launcher / configurator - test build 0.31 (0.31: Install to MCC does everything: finds MCC on any drive or lets the player choose the folder, downloads the MCC files and installs them; 0.30.1: Install to MCC takes over an older SPV3 menu DLL left by the test bats instead of refusing it as another mod; 0.30: controller and mouse & keyboard presets in Settings - SPV3 and all of MCC's Halo: CE layouts, for the CE profile; 0.29: no more campaign-resume lines in initc.txt (they forced Legendary); 0.28: the Install to MCC page installs and removes SPV3 for MCC from the mcc folder; 0.27.2: the install progress bar counts unpacking and installing too, no Windows focus outline on buttons (blue under Proton next to the controller highlight); 0.27.1: warning when the FOV is set above the calculated value, a lastprof.txt pointing outside this SPV3 folder is ignored, and launcher versions compare all three numbers; 0.27: updates can come as zips ("packages" in news.json); 0.26.2: MediaFire direct (premium) links; 0.26.1: news_channel=test reads news_test.json; 0.26: updates bar under the news with manual or automatic install; 0.25.3: credits drop-down, "Twitter" link; 0.25: news and update notices from GitHub; 0.24: borderless at any resolution, community links; 0.23: hover help, display choice, Chimera interpolation levels, custom resolution, live FOV). First version Written by Claude, 2026-12-03.
 // One file, C# 5, builds with the .NET Framework compiler that ships with Windows (see _claude_spv3_launcher_build.bat in L3K).
 // Everything it writes stays inside its own folder (profile\, spv3_launcher.ini, SPV3_test_report.txt),
 // except one optional per-user Windows value for the "high-performance GPU" switch.
@@ -88,7 +88,7 @@ namespace Spv3Launcher
             Def("motion_blur", "Low"); Def("mxao", "Low"); Def("dof", "Low");
             Def("bloom", "1"); Def("lens_dirt", "1"); Def("volumetric", "1"); Def("antialiasing", "0"); Def("hud_visor", "1");
             Def("film_grain", "1"); Def("ssr", "0"); Def("deband", "1"); Def("adaptive_hdr", "1");
-            Def("ragdoll", "1");
+            Def("ragdoll", "1"); Def("mcc_folder", "");
             foreach (BodyWeight w in BodyWeight.All) Def(w.Key, w.Default.ToString());
             if (File.Exists(path))
             {
@@ -481,6 +481,66 @@ namespace Spv3Launcher
             }
             return k;
         }
+        // ---- the kit comes from the internet when Install is pressed ("mcc_kit" in news.json: version, url, sha256, size):
+        // downloaded, checked against its fingerprint, unpacked next to its final place, then swapped in as <SPV3>\mcc.
+        public class Online { public string Version = "", Url = "", Sha = ""; public long Size; }
+        public static bool WantOnline(Kit local, Online on) { return on != null && (local == null || string.CompareOrdinal(on.Version, local.Version) > 0); }
+        // returns null when the kit is in place, else what went wrong (the kit that was there stays as it was)
+        public static string Fetch(string app, Online on, Func<string, System.Net.WebResponse> open, Action<string> log, Action<long, long> progress)
+        {
+            if (on.Sha.Length != 64) return "The MCC files have no fingerprint in the update list, so they can't be checked.";
+            string zip = Path.Combine(app, "mcc_download.part"), fresh = Path.Combine(app, "mcc_new"), dir = Path.Combine(app, "mcc"), old = Path.Combine(app, "mcc_old");
+            try
+            {
+                log("Downloading the SPV3 for MCC files...");
+                using (System.Net.WebResponse rs = open(on.Url))
+                using (Stream src = rs.GetResponseStream())
+                using (FileStream dst = File.Create(zip))
+                {
+                    byte[] buf = new byte[1 << 16]; int n; long got = 0; int tick = Environment.TickCount;
+                    while ((n = src.Read(buf, 0, buf.Length)) > 0)
+                    {
+                        dst.Write(buf, 0, n); got += n;
+                        if (on.Size > 0 && got > on.Size) throw new Exception("the download is bigger than it should be");
+                        if (Environment.TickCount - tick > 250) { tick = Environment.TickCount; progress(got, on.Size); }
+                    }
+                }
+                long len = new FileInfo(zip).Length;
+                if (on.Size > 0 && len != on.Size) throw new Exception("the download stopped early (" + len + " of " + on.Size + " bytes)");
+                if (Sha(zip) != on.Sha) throw new Exception("the download does not match its fingerprint");
+                log("Download checked. Unpacking...");
+                if (Directory.Exists(fresh)) Directory.Delete(fresh, true);
+                string root = Path.GetFullPath(fresh).TrimEnd('\\') + "\\"; int files = 0;
+                using (FileStream zs = File.OpenRead(zip))
+                using (System.IO.Compression.ZipArchive za = new System.IO.Compression.ZipArchive(zs, System.IO.Compression.ZipArchiveMode.Read))
+                    foreach (System.IO.Compression.ZipArchiveEntry e in za.Entries)
+                    {
+                        string en = e.FullName.Replace('/', '\\');
+                        if (en.EndsWith("\\")) continue;
+                        if (!en.StartsWith("mcc\\", StringComparison.OrdinalIgnoreCase)) continue;
+                        string to = Path.GetFullPath(Path.Combine(fresh, en.Substring(4)));
+                        if (!to.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new Exception("the zip has a file outside its folder");
+                        Directory.CreateDirectory(Path.GetDirectoryName(to));
+                        using (Stream src = e.Open()) using (FileStream dst = File.Create(to)) src.CopyTo(dst);
+                        files++;
+                    }
+                if (!File.Exists(Path.Combine(fresh, "kit.txt")) || !Directory.Exists(Path.Combine(fresh, "files"))) throw new Exception("the zip is not an SPV3 for MCC kit");
+                if (Directory.Exists(old)) Directory.Delete(old, true);
+                if (Directory.Exists(dir)) MoveDir(dir, old);
+                try { MoveDir(fresh, dir); }
+                catch { if (Directory.Exists(old) && !Directory.Exists(dir)) MoveDir(old, dir); throw; }
+                try { if (Directory.Exists(old)) Directory.Delete(old, true); } catch { }
+                log(files + " files ready");
+                return null;
+            }
+            catch (Exception e) { return e.Message; }
+            finally { try { File.Delete(zip); } catch { } try { if (Directory.Exists(fresh)) Directory.Delete(fresh, true); } catch { } }
+        }
+        // antivirus or a sync program can hold a folder for a moment right after it is written
+        static void MoveDir(string from, string to)
+        {
+            for (int i = 0; ; i++) { try { Directory.Move(from, to); return; } catch (Exception) { if (i >= 20) throw; System.Threading.Thread.Sleep(500); } }
+        }
         public static Dictionary<string, string> Manifest(string mcc)
         {
             Dictionary<string, string> m = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -501,10 +561,10 @@ namespace Spv3Launcher
         public static string Describe(string app, string mcc, out bool installed, out bool needsWork)
         {
             installed = false; needsWork = false;
-            if (mcc == null) return "MCC was not found on this PC.";
+            if (mcc == null) return "Press Install and choose the folder MCC is in. The Steam version of MCC is needed.";
             Kit k = Load(app);
             Dictionary<string, string> man = Manifest(mcc);
-            if (man == null) { needsWork = k != null; return k == null ? "The SPV3 for MCC files (the mcc folder) are not in this SPV3 folder." : "SPV3 is not installed in MCC."; }
+            if (man == null) { needsWork = true; return "SPV3 is not installed in MCC. Press Install: everything it needs is downloaded and set up for you."; }
             installed = true;
             string ver; man.TryGetValue("#version", out ver);
             string h = Path.Combine(H1(mcc), "halo1.dll");
@@ -601,7 +661,7 @@ namespace Spv3Launcher
                 // stopped part way: record what was put in so Remove (or the next Install) can still find it
                 if (!done && lines.Count > 3) try { lines[0] = "#version\tpartial"; File.WriteAllLines(Path.Combine(mcc, ManifestName), lines.ToArray()); } catch { }
             }
-            log("Done. Start MCC with anti-cheat disabled; SPV3 is in the Campaigns menu.");
+            log("Done. Subscribe to the Workshop items on the right (once), then start MCC with anti-cheat disabled: SPV3 is in the Campaigns menu.");
             return null;
         }
         // the SPV3 menu DLL says so in its text ("SPV3 menu for MCC - test build N")
@@ -759,28 +819,94 @@ namespace Spv3Launcher
             }
             catch (Exception e) { return "could not be read (" + e.Message + ")"; }
         }
-        public static string FindMcc()
+        // ---- where MCC is (it differs on every PC). A folder the player picked on the Install to MCC page wins while MCC is
+        // really in it. Otherwise: Steam's own list of game libraries, Steam's uninstall entry, then the usual Steam folder
+        // names on every drive. A library in which Steam lists MCC as installed (appmanifest_976730.acf) goes before one that
+        // only has a leftover MCC folder.
+        public const string MccName = "Halo The Master Chief Collection";
+        public static string MccChosen = "";
+        public static bool IsMcc(string p)
+        {
+            try { return !string.IsNullOrEmpty(p) && File.Exists(Path.Combine(p, "mcclauncher.exe")) && Directory.Exists(Path.Combine(p, "halo1")) && File.Exists(Path.Combine(p, @"MCC\Binaries\Win64\MCC-Win64-Shipping.exe")); }
+            catch { return false; }
+        }
+        // the MCC folder for a folder someone picked: that folder, one above it, or MCC inside a Steam library / Steam folder
+        public static string MccFrom(string picked)
         {
             try
             {
-                List<string> libs = new List<string>();
-                using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam"))
+                if (string.IsNullOrEmpty(picked)) return null;
+                foreach (string sub in new string[] { "", MccName, @"common\" + MccName, @"steamapps\common\" + MccName, @"SteamLibrary\steamapps\common\" + MccName, @"Steam\steamapps\common\" + MccName })
+                { string p = sub.Length == 0 ? picked : Path.Combine(picked, sub); if (IsMcc(p)) return Path.GetFullPath(p).TrimEnd('\\'); }
+                DirectoryInfo d = new DirectoryInfo(picked).Parent;
+                for (int i = 0; i < 5 && d != null; i++, d = d.Parent) if (IsMcc(d.FullName)) return d.FullName;
+            }
+            catch { }
+            return null;
+        }
+        static string RegText(RegistryHive hive, RegistryView view, string key, string name)
+        {
+            try
+            {
+                using (RegistryKey b = RegistryKey.OpenBaseKey(hive, view))
+                using (RegistryKey k = b.OpenSubKey(key)) { object o = k == null ? null : k.GetValue(name); return o == null ? "" : o.ToString().Replace('/', '\\'); }
+            }
+            catch { return ""; }
+        }
+        public static List<string> SteamLibraries(IEnumerable<string> steamFolders)
+        {
+            List<string> libs = new List<string>();
+            Action<string> add = delegate (string l) { l = (l ?? "").TrimEnd('\\'); if (l.Length == 0) return; if (l.EndsWith(":")) l += "\\"; foreach (string x in libs) if (x.Equals(l, StringComparison.OrdinalIgnoreCase)) return; libs.Add(l); };
+            foreach (string steam in steamFolders)
+            {
+                if (string.IsNullOrEmpty(steam)) continue;
+                add(steam);
+                foreach (string f in new string[] { @"steamapps\libraryfolders.vdf", @"config\libraryfolders.vdf" })
+                    try
+                    {
+                        string vdf = Path.Combine(steam, f); if (!File.Exists(vdf)) continue;
+                        // "path" "D:\\SteamLibrary" (now), "1" "D:\\SteamLibrary" (older Steam)
+                        foreach (Match m in Regex.Matches(File.ReadAllText(vdf), "\"(?:path|\\d+)\"\\s+\"([A-Za-z]:[^\"]*)\"")) add(m.Groups[1].Value.Replace(@"\\", @"\"));
+                    }
+                    catch { }
+            }
+            return libs;
+        }
+        public static string MccInLibraries(List<string> libs)
+        {
+            foreach (string lib in libs)
+                try
                 {
-                    object sp = k == null ? null : k.GetValue("SteamPath");
-                    if (sp != null) libs.Add(sp.ToString().Replace('/', '\\'));
+                    string acf = Path.Combine(lib, @"steamapps\appmanifest_976730.acf"); if (!File.Exists(acf)) continue;
+                    Match m = Regex.Match(File.ReadAllText(acf), "\"installdir\"\\s+\"([^\"]+)\"");
+                    string p = Path.Combine(lib, @"steamapps\common\" + (m.Success ? m.Groups[1].Value : MccName));
+                    if (IsMcc(p)) return p;
                 }
-                if (libs.Count > 0)
-                {
-                    string vdf = Path.Combine(libs[0], @"steamapps\libraryfolders.vdf");
-                    if (File.Exists(vdf))
-                        foreach (Match m in Regex.Matches(File.ReadAllText(vdf), "\"path\"\\s+\"([^\"]+)\""))
-                            libs.Add(m.Groups[1].Value.Replace(@"\\", @"\"));
-                }
-                foreach (string lib in libs)
-                {
-                    string p = Path.Combine(lib, @"steamapps\common\Halo The Master Chief Collection");
-                    if (File.Exists(Path.Combine(p, "mcclauncher.exe"))) return p;
-                }
+                catch { }
+            foreach (string lib in libs) try { string p = Path.Combine(lib, @"steamapps\common\" + MccName); if (IsMcc(p)) return p; } catch { }
+            return null;
+        }
+        public static string FindMcc()
+        {
+            if (IsMcc(MccChosen)) return MccChosen;
+            try
+            {
+                List<string> steam = new List<string>();
+                steam.Add(RegText(RegistryHive.CurrentUser, RegistryView.Default, @"Software\Valve\Steam", "SteamPath"));
+                steam.Add(RegText(RegistryHive.LocalMachine, RegistryView.Registry32, @"SOFTWARE\Valve\Steam", "InstallPath"));
+                steam.Add(RegText(RegistryHive.LocalMachine, RegistryView.Registry64, @"SOFTWARE\Valve\Steam", "InstallPath"));
+                string found = MccInLibraries(SteamLibraries(steam)); if (found != null) return found;
+                foreach (RegistryView v in new RegistryView[] { RegistryView.Registry64, RegistryView.Registry32 })
+                { string p = RegText(RegistryHive.LocalMachine, v, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 976730", "InstallLocation"); if (IsMcc(p)) return p; }
+                List<string> usual = new List<string>();
+                foreach (DriveInfo d in DriveInfo.GetDrives())
+                    try
+                    {
+                        if (d.DriveType != DriveType.Fixed || !d.IsReady) continue;
+                        foreach (string n in new string[] { "SteamLibrary", "Steam", @"Program Files (x86)\Steam", @"Program Files\Steam", @"Games\SteamLibrary", @"Games\Steam", "SteamGames", "" }) usual.Add(d.RootDirectory.FullName + n);
+                    }
+                    catch { }
+                return MccInLibraries(SteamLibraries(usual));
             }
             catch { }
             return null;
@@ -1281,7 +1407,7 @@ namespace Spv3Launcher
         static readonly Font RowFont = new Font("Segoe UI", 10f);
         static readonly Color Line = Color.FromArgb(0x33, 0x41, 0x4A), Ink = Color.FromArgb(0xE6, 0xEA, 0xEC), Muted = Color.FromArgb(0x9A, 0xA6, 0xAD);
         static readonly Color Accent = Color.FromArgb(0xF2, 0xA3, 0x3A), AccentInk = Color.FromArgb(0x1A, 0x12, 0x06), Good = Color.FromArgb(0x5B, 0xC4, 0x89), Bad = Color.FromArgb(0xE8, 0x7C, 0x6A);
-        const string Version = "0.30.1 test build";
+        const string Version = "0.31 test build";
 
         readonly string app = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
         readonly Settings set;
@@ -1739,6 +1865,7 @@ namespace Spv3Launcher
             if (missing.Count == 0) { filesStatus.Text = "Game files: ready"; filesStatus.ForeColor = Good; }
             else { filesStatus.Text = "Game files: " + missing.Count + " missing (see the test report)"; filesStatus.ForeColor = Bad; }
             filesStatus.Left = 1120 - 30 - filesStatus.PreferredWidth - 14;
+            Checks.MccChosen = set.Get("mcc_folder") ?? "";
             string mcc = Checks.FindMcc();
             mccStatus.Text = mcc == null ? "MCC not found on this PC" : "MCC found, SPV3 not installed";
             MccRefresh();
@@ -2251,16 +2378,19 @@ namespace Spv3Launcher
         // ---- Install to MCC (0.28): puts SPV3 into Halo: The Master Chief Collection from the kit in this folder's mcc\
         Label mccInfo, mccState;
         TextBox mccLog;
-        Button mccInstall, mccRemove, mccPlay;
+        Button mccInstall, mccRemove, mccPlay, mccChange;
+        Panel mccPage; bool mccBusy; int mccShopX; string mccShopShown = ""; readonly List<Button> mccShop = new List<Button>();
         readonly List<Label> mccRows = new List<Label>();
         void BuildMcc()
         {
             Panel p = Page("Install to MCC");
             int x1 = 56, x2 = 56 + ColW + ColGap, x3 = 56 + 2 * (ColW + ColGap);
             Heading(p, "Install to MCC", x1, 26);
-            Para(p, "Adds SPV3 to Halo: The Master Chief Collection, as its own entry in the Campaigns menu. Your Halo Custom Edition copy of SPV3 keeps working; MCC reads the SPV3 maps from this folder.", x1, 80, ColW, 84, PageInk).Font = RowFont;
+            Para(p, "Adds SPV3 to MCC's Campaigns menu. Install downloads what it needs and puts it into your MCC folder. Keep this SPV3 folder: MCC plays the maps from it.", x1, 76, ColW, 92, PageInk).Font = RowFont;
             L(p, "MCC folder", x1, 176, 10f, PageInk, true);
-            mccInfo = Para(p, "", x1, 198, ColW, 40, PageMuted);
+            mccChange = B(p, "Change", x1 + ColW - 84, 170, 84, 26, false);
+            mccChange.Click += delegate { MccPick(); };
+            mccInfo = Para(p, "", x1, 200, ColW, 40, PageMuted);
             L(p, "Status", x1, 246, 10f, PageInk, true);
             mccState = Para(p, "", x1, 268, ColW, 60, PageInk);
             mccLog = new TextBox(); mccLog.Multiline = true; mccLog.ReadOnly = true; mccLog.ScrollBars = ScrollBars.Vertical;
@@ -2268,7 +2398,7 @@ namespace Spv3Launcher
             mccLog.BorderStyle = BorderStyle.FixedSingle; p.Controls.Add(mccLog);
 
             Heading(p, "What Gets Installed", x2, 26);
-            string[] what = { "SPV3 engine for MCC (halo1.dll wrapper)", "SPV3 in the Campaigns menu", "Gold menus", "SPV3 maps (read from this folder)" };
+            string[] what = { "SPV3 engine for MCC", "Campaigns menu entry", "Gold menus", "Link to the SPV3 maps" };
             for (int i = 0; i < what.Length; i++)
             {
                 L(p, what[i], x2, 80 + i * 38, 10f, PageInk, false).Font = RowFont;
@@ -2279,17 +2409,8 @@ namespace Spv3Launcher
 
 
             Heading(p, "Steam Workshop", x3, 26);
-            Para(p, "MCC lists SPV3 from small Workshop items. Subscribe to each one in Steam (they download in seconds); the real maps come from this folder.", x3, 80, ColW, 64, PageInk).Font = RowFont;
-            MccKit.Kit kit = MccKit.Load(app);
-            int wy = 156;
-            if (kit != null)
-                foreach (string[] w in kit.Workshop)
-                {
-                    string id = w[0];
-                    Button wb = B(p, w[1], x3, wy, ColW, 36, false);
-                    wb.Click += delegate { OpenSteam("steam://url/CommunityFilePage/" + id, "https://steamcommunity.com/sharedfiles/filedetails/?id=" + id); };
-                    wy += 46;
-                }
+            Para(p, "Subscribe to each of these once in Steam. They are small and only add SPV3 to MCC's list; the real maps come from this folder.", x3, 76, ColW, 92, PageInk).Font = RowFont;
+            mccPage = p; mccShopX = x3;
 
             Panel bar = BottomBar(p);
             mccInstall = BarButton(bar, "Install", 56);
@@ -2309,6 +2430,41 @@ namespace Spv3Launcher
             };
             MccRefresh();
         }
+        // the Workshop buttons: from the kit, or SPV3's three items before the kit is here
+        void MccShop()
+        {
+            List<string[]> items = new List<string[]>();
+            MccKit.Kit kit = MccKit.Load(app); if (kit != null) items.AddRange(kit.Workshop);
+            if (items.Count == 0) { items.Add(new string[] { "3861751885", "SPV3 Campaign" }); items.Add(new string[] { "3861769564", "SPV3 Firefight" }); items.Add(new string[] { "3861745128", "SPV3 Lumoria" }); }
+            string now = ""; foreach (string[] w in items) now += w[0] + "=" + w[1] + ";";
+            if (now == mccShopShown) return;
+            mccShopShown = now;
+            foreach (Button o in mccShop) { mccPage.Controls.Remove(o); o.Dispose(); } mccShop.Clear();
+            int wy = 180;
+            foreach (string[] w in items)
+            {
+                string id = w[0];
+                Button wb = B(mccPage, w[1], mccShopX, wy, ColW, 36, false); mccShop.Add(wb);
+                wb.Click += delegate { OpenSteam("steam://url/CommunityFilePage/" + id, "https://steamcommunity.com/sharedfiles/filedetails/?id=" + id); };
+                wy += 46;
+            }
+        }
+        // the player shows where MCC is; returns the folder, or null when cancelled
+        string MccPick()
+        {
+            string start = Checks.FindMcc();
+            while (true)
+                using (FolderBrowserDialog f = new FolderBrowserDialog())
+                {
+                    f.Description = "Choose your \"" + Checks.MccName + "\" folder. In Steam: right-click MCC, Manage, Browse local files shows where it is.";
+                    f.ShowNewFolderButton = false; if (start != null) f.SelectedPath = start;
+                    if (f.ShowDialog(this) != DialogResult.OK) return null;
+                    string mcc = Checks.MccFrom(f.SelectedPath);
+                    if (mcc != null) { set.Set("mcc_folder", mcc); set.Save(); MccRefresh(); return mcc; }
+                    start = f.SelectedPath;
+                    if (MessageBox.Show(this, "The Steam version of MCC is not in that folder:\n" + f.SelectedPath + "\n\nIn Steam, right-click Halo: The Master Chief Collection, then Manage, then Browse local files. That is the folder to choose.", "SPV3.4 - MCC", MessageBoxButtons.RetryCancel, MessageBoxIcon.Warning) != DialogResult.Retry) return null;
+                }
+        }
         void OpenSteam(string steamUrl, string webUrl)
         {
             try { Process.Start(steamUrl); }
@@ -2316,10 +2472,12 @@ namespace Spv3Launcher
         }
         void MccRefresh()
         {
-            if (mccInfo == null) return;
+            if (mccInfo == null || mccBusy) return;
+            Checks.MccChosen = set.Get("mcc_folder") ?? "";
             string mcc = Checks.FindMcc();
+            MccShop();
             bool inst, work;
-            mccInfo.Text = mcc ?? "MCC was not found on this PC. Install it from Steam first.";
+            mccInfo.Text = mcc ?? "Not found automatically. Press Change to show where it is.";
             mccState.Text = MccKit.Describe(app, mcc, out inst, out work);
             Dictionary<string, string> man = MccKit.Manifest(mcc);
             Func<string, bool> has = delegate (string rel) { return man != null && man.ContainsKey(rel); };
@@ -2327,27 +2485,63 @@ namespace Spv3Launcher
             bool[] on = { has(@"halo1\halo1.dll"), has(@"MCC\Binaries\Win64\version.dll"), gold, has(@"halo1\spv3mcc\spv3mcc.ini") };
             for (int i = 0; i < mccRows.Count; i++) { mccRows[i].Text = on[i] ? "Installed" : "Not installed"; mccRows[i].ForeColor = on[i] ? Good : PageMuted; }
             mccInstall.Text = inst ? "Update" : "Install";
-            mccInstall.Enabled = mcc != null && MccKit.Load(app) != null;
+            mccInstall.Enabled = mccChange.Enabled = true;
             mccRemove.Enabled = inst;
             mccPlay.Enabled = mcc != null;
             if (mccStatus != null) mccStatus.Text = mcc == null ? "MCC not found on this PC" : inst ? (work ? "MCC: SPV3 needs reinstalling" : "MCC: SPV3 installed") : "MCC found, SPV3 not installed";
         }
+        // on a background thread: get the kit if it is missing or a newer one is out, then install it
+        string MccInstall(string mcc, Action<string> log)
+        {
+            if (MccKit.Running()) return "MCC is running. Close it, then press Install again.";
+            MccKit.Kit local = MccKit.Load(app);
+            if (!DevFolder || local == null)   // a development folder uses the kit it was built with
+            {
+                string err; string text = NewsText(out err);
+                MccKit.Online on = MccOnline(text);
+                if (MccKit.WantOnline(local, on))
+                {
+                    string bad = !TrustedHost(on.Url) ? "their link is not on GitHub or MediaFire" : MccKit.Fetch(app, on, OpenDownload, log, delegate (long got, long all)
+                    { try { BeginInvoke((MethodInvoker)delegate { if (mccBusy) mccState.Text = "Downloading: " + SizeText(got) + (all > 0 ? " of " + SizeText(all) : ""); }); } catch { } });
+                    if (bad != null && local == null) return "The SPV3 for MCC files could not be downloaded: " + bad + "\n\nNothing was changed in MCC. Check your internet connection (and that your antivirus did not block it), then press Install again.";
+                    if (bad != null) log("A newer set of MCC files could not be downloaded (" + bad + "); installing the one already here.");
+                }
+                else if (local == null) return text == null ? "The SPV3 for MCC files could not be downloaded: GitHub could not be reached. Check your internet connection, then press Install again." : "The SPV3 for MCC files are not available for download yet. Nothing was changed in MCC.";
+            }
+            return MccKit.Install(app, mcc, log);
+        }
+        static MccKit.Online MccOnline(string news)
+        {
+            try
+            {
+                Dictionary<string, object> d = new System.Web.Script.Serialization.JavaScriptSerializer().DeserializeObject(news) as Dictionary<string, object>;
+                object o; Dictionary<string, object> k = d != null && d.TryGetValue("mcc_kit", out o) ? o as Dictionary<string, object> : null;
+                if (k == null || Str(k, "url").Length == 0) return null;
+                MccKit.Online on = new MccKit.Online(); on.Version = Str(k, "version"); on.Url = Str(k, "url"); on.Sha = Str(k, "sha256").ToLowerInvariant(); long.TryParse(Str(k, "size"), out on.Size);
+                return on;
+            }
+            catch { return null; }
+        }
         void MccRun(bool install)
         {
+            if (mccBusy) return;
             string mcc = Checks.FindMcc();
+            if (mcc == null && install) mcc = MccPick();
             if (mcc == null) return;
-            mccInstall.Enabled = mccRemove.Enabled = false;
-            mccLog.Text = (install ? "Installing SPV3 into MCC..." : "Removing SPV3 from MCC...") + Environment.NewLine;
+            mccBusy = true;
+            mccInstall.Enabled = mccRemove.Enabled = mccChange.Enabled = false;
+            mccLog.Text = (install ? "Installing SPV3 into " : "Removing SPV3 from ") + mcc + Environment.NewLine;
             Action<string> log = delegate (string s) { try { BeginInvoke((MethodInvoker)delegate { mccLog.AppendText(s + Environment.NewLine); }); } catch { } };
             System.Threading.Thread t = new System.Threading.Thread(delegate ()
             {
                 string err;
-                try { err = install ? MccKit.Install(app, mcc, log) : MccKit.Remove(mcc, log); }
-                catch (Exception e) { err = "Stopped: " + e.Message + (e is UnauthorizedAccessException || e is IOException ? " (is MCC or Steam using the file? Close MCC and try again)" : ""); }
+                try { err = install ? MccInstall(mcc, log) : MccKit.Remove(mcc, log); }
+                catch (Exception e) { err = "Stopped: " + e.Message + (e is UnauthorizedAccessException || e is IOException ? " (is MCC open, or Steam updating it? Close MCC and try again. If it keeps happening, right-click SPV3.4.exe and choose Run as administrator)" : ""); }
                 try
                 {
                     BeginInvoke((MethodInvoker)delegate
                     {
+                        mccBusy = false;
                         if (err != null) { mccLog.AppendText(err + Environment.NewLine); MessageBox.Show(this, err, "SPV3.4 - MCC", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
                         MccRefresh();
                     });
@@ -2376,38 +2570,44 @@ namespace Spv3Launcher
         List<string[]> releaseFiles = new List<string[]>();          // { path, sha256, url (optional: where to download it, or zip:<n>), size }
         List<string[]> packages = new List<string[]>();              // zips: { name (file name), url, sha256, size }; their files are in releaseFiles with url zip:<n>
         List<string> outdated = new List<string>();
+        // news.json as text (null and the reason when GitHub can't be reached). Call on a background thread.
+        string NewsText(out string err)
+        {
+            string text = null; err = null;
+            try
+            {
+                System.Net.ServicePointManager.SecurityProtocol = (System.Net.SecurityProtocolType)3072;   // TLS 1.2
+                using (System.Net.WebClient wc = new System.Net.WebClient())
+                {
+                    wc.Encoding = Encoding.UTF8;
+                    wc.Headers[System.Net.HttpRequestHeader.UserAgent] = "SPV3.4-launcher";
+                    wc.Headers[System.Net.HttpRequestHeader.Accept] = "application/vnd.github.raw";
+                    text = wc.DownloadString(NewsApiUrl);
+                }
+            }
+            catch (Exception e) { err = "API: " + e.Message; }
+            if (text == null)
+            {
+                try
+                {
+                    using (System.Net.WebClient wc = new System.Net.WebClient())
+                    {
+                        wc.Encoding = Encoding.UTF8;
+                        wc.Headers[System.Net.HttpRequestHeader.UserAgent] = "SPV3.4-launcher";
+                        wc.Headers[System.Net.HttpRequestHeader.CacheControl] = "no-cache";
+                        text = wc.DownloadString(NewsUrl);
+                    }
+                }
+                catch (Exception e) { err = err + "; raw: " + e.GetType().Name + ": " + e.Message + (e.InnerException != null ? " (" + e.InnerException.Message + ")" : ""); }
+            }
+            return text;
+        }
         void CheckNews()
         {
             System.Net.ServicePointManager.SecurityProtocol = (System.Net.SecurityProtocolType)3072;   // TLS 1.2
             System.Threading.Thread t = new System.Threading.Thread(delegate ()
             {
-                string text = null, err = null;
-                try
-                {
-                    System.Net.ServicePointManager.SecurityProtocol = (System.Net.SecurityProtocolType)3072;   // TLS 1.2
-                    using (System.Net.WebClient wc = new System.Net.WebClient())
-                    {
-                        wc.Encoding = Encoding.UTF8;
-                        wc.Headers[System.Net.HttpRequestHeader.UserAgent] = "SPV3.4-launcher";
-                        wc.Headers[System.Net.HttpRequestHeader.Accept] = "application/vnd.github.raw";
-                        text = wc.DownloadString(NewsApiUrl);
-                    }
-                }
-                catch (Exception e) { err = "API: " + e.Message; }
-                if (text == null)
-                {
-                    try
-                    {
-                        using (System.Net.WebClient wc = new System.Net.WebClient())
-                        {
-                            wc.Encoding = Encoding.UTF8;
-                            wc.Headers[System.Net.HttpRequestHeader.UserAgent] = "SPV3.4-launcher";
-                            wc.Headers[System.Net.HttpRequestHeader.CacheControl] = "no-cache";
-                            text = wc.DownloadString(NewsUrl);
-                        }
-                    }
-                    catch (Exception e) { err = err + "; raw: " + e.GetType().Name + ": " + e.Message + (e.InnerException != null ? " (" + e.InnerException.Message + ")" : ""); }
-                }
+                string err; string text = NewsText(out err);
                 for (int i = 0; i < 100 && !IsHandleCreated; i++) System.Threading.Thread.Sleep(100);
                 try
                 {

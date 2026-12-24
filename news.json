@@ -1,10 +1,10 @@
 {
   "_about": "Read by the SPV3.4 launcher when it opens (if 'Check for News and Updates' is on). message = the news bar text (message_link = what clicking it opens). files = path + SHA-256 of each released program file: files on a player's PC that differ are shown as an update to download from update_page and save into their SPV3 folder. latest_launcher = newest SPV3.4.exe version.",
-  "message": "Dec 23 test update: launcher 0.30 with MCC control presets, and Continue (mission resume) fixed. See the UPDATES bar below. New install? Click here for the full download first.",
+  "message": "Dec 24 test update: Install to MCC now works from one button (launcher 0.31). See the UPDATES bar below. New install? Click here for the full download first.",
   "message_link": "https://www.mediafire.com/file_premium/z8j2wl98yufcasb/SPV3.4_2026-12-13.zip/file",
-  "latest_launcher": "0.30.1",
+  "latest_launcher": "0.31",
   "update_page": "https://github.com/Masterz1337/SPV3.4/releases/latest",
-  "update_notes": "Dec 23 test update (programs only, no maps; now one zip, SPV3.4_programs_2026-12-23.zip - if you download it by hand, unzip it into your SPV3 folder with the launcher closed): launcher 0.30.1 - Settings now has Controller Layout and Mouse & Keyboard presets: SPV3's layout or any of MCC's Halo: CE layouts (Default, Bumper Jumper, Recon and the rest), so MCC players get the controls they know; Install to MCC no longer refuses an older SPV3 menu left by a test install; grenades can't go on the left trigger in Halo CE, so where MCC has them there they are on the left bumper. SPV3.4 Extras v0.47 - Continue / mission resume works again (it was stuck on the loading screen). Updated SPV3 physics. Still current: the Dec 15 firefight test maps.",
+  "update_notes": "Dec 24 test update (programs only, no maps; one zip, SPV3.4_programs_2026-12-24.zip - if you download it by hand, unzip it into your SPV3 folder with the launcher closed): launcher 0.31 - Install to MCC now does everything from one button: it finds MCC on any drive (or lets you choose the folder), downloads the MCC files (87 MB) and installs them. Subscribe to the three Workshop items on that page once, and start MCC with anti-cheat disabled. From Dec 23: controller and mouse & keyboard presets in Settings (SPV3's layout or MCC's), and Continue / mission resume fixed (SPV3.4 Extras v0.47). Still current: the Dec 15 firefight test maps.",
   "files": [],
   "packages": [
     {
@@ -966,15 +966,15 @@
       ]
     },
     {
-      "name": "SPV3.4_programs_2026-12-23.zip",
-      "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updates/2026-12-23/SPV3.4_programs_2026-12-23.zip",
-      "sha256": "0242f2878067df276dbfe4304328170bd7ef2ffbcd89dea30262c4d5921c6430",
-      "size": 1031519,
+      "name": "SPV3.4_programs_2026-12-24.zip",
+      "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updates/2026-12-24/SPV3.4_programs_2026-12-24.zip",
+      "sha256": "aa525a4e2edfefc475e868403acffac39490f110f39126b068cec34459a71156",
+      "size": 1035905,
       "files": [
         {
           "path": "SPV3.4.exe",
-          "sha256": "025f20e6baf0d8e3805861682cf92f38256b3d7155b70cb5f83d4decd4461a73",
-          "size": 1199104
+          "sha256": "4eaa879e18a5428423731fce7e3f59771991ba66a85d45258554cff9394f3b47",
+          "size": 1209856
         },
         {
           "path": "controls/spv3.4_extras.dll",
@@ -988,5 +988,11 @@
         }
       ]
     }
-  ]
+  ],
+  "mcc_kit": {
+    "version": "2026-12-23",
+    "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updates/2026-12-24/SPV3.4_MCC_kit_2026-12-23.zip",
+    "sha256": "ac0ca05e31a4aa9b399568c1cecfecc427d3d1d7dd5c51b3724d0ca522c1ee09",
+    "size": 86565906
+  }
 }
