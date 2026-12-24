@@ -1,11 +1,18 @@
 {
   "_about": "Read by the SPV3.4 launcher when it opens (if 'Check for News and Updates' is on). message = the news bar text (message_link = what clicking it opens). files = path + SHA-256 of each released program file: files on a player's PC that differ are shown as an update to download from update_page and save into their SPV3 folder. latest_launcher = newest SPV3.4.exe version.",
-  "message": "Dec 24 test update: Install to MCC now works from one button (launcher 0.31). See the UPDATES bar below. New install? Click here for the full download first.",
+  "message": "Dec 24 update: every campaign map and the firefight maps are rebuilt. See the UPDATES bar below. New install? Click here for the full download first.",
   "message_link": "https://www.mediafire.com/file_premium/z8j2wl98yufcasb/SPV3.4_2026-12-13.zip/file",
   "latest_launcher": "0.31",
   "update_page": "https://github.com/Masterz1337/SPV3.4/releases/latest",
-  "update_notes": "Dec 24 test update (programs only, no maps; one zip, SPV3.4_programs_2026-12-24.zip - if you download it by hand, unzip it into your SPV3 folder with the launcher closed): launcher 0.31 - Install to MCC now does everything from one button: it finds MCC on any drive (or lets you choose the folder), downloads the MCC files (87 MB) and installs them. Subscribe to the three Workshop items on that page once, and start MCC with anti-cheat disabled. From Dec 23: controller and mouse & keyboard presets in Settings (SPV3's layout or MCC's), and Continue / mission resume fixed (SPV3.4 Extras v0.47). Still current: the Dec 15 firefight test maps.",
-  "files": [],
+  "update_notes": "Dec 24 map update (about 4.5 GB in 35 map zips; the launcher only downloads what you don't have): all campaign maps and the main menu are rebuilt - terminal text no longer runs off the right side of the screen, and A30 has its latest script changes. The firefight maps are rebuilt with a second player start, for co-op testing in MCC. Also fixes a mistake in the last update that could offer an older SPV3.4 Extras DLL. If you installed an update on Dec 23 or 24, install this one too, so you have the Continue / mission resume fix (Extras v0.47). From earlier today: launcher 0.31 with one-button Install to MCC (subscribe to the three Workshop items on that page once, and start MCC with anti-cheat disabled).",
+  "files": [
+    {
+      "path": "spv33.xml",
+      "sha256": "2b21d1b516cba5411015ee787983c4a7b04658fee708744ca95154a087181ee5",
+      "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updates/2026-12-24/spv33.xml",
+      "size": 8588
+    }
+  ],
   "packages": [
     {
       "name": "SPV3.4 firefight testers 2026-12-15_1128.zip",
@@ -14,94 +21,9 @@
       "size": 2051287111,
       "files": [
         {
-          "path": "maps/spv3_rockslide_covenant.yelo",
-          "sha256": "d2c8bbcb00e2ef963ef31340291a1f609c1ea825dcfaa7382c13e522fe707718",
-          "size": 253785274
-        },
-        {
-          "path": "maps/spv3_engine_covenant.yelo",
-          "sha256": "c0e36d979b11efe950c7018acbc9f67cb689a303313a3998ab7a32693ada005c",
-          "size": 383982519
-        },
-        {
-          "path": "maps/spv3_swamptower_covenant.yelo",
-          "sha256": "f5cac6781137dd3aa03b44942ad05b066dc50e9158ad823eb39b2ab0dd88a030",
-          "size": 368152138
-        },
-        {
-          "path": "maps/spv3_lobby_covenant.yelo",
-          "sha256": "3ae9f7df9e815ec87b6736e277ed60eb6f01615d131f6719550cc5a277e0cff5",
-          "size": 401992357
-        },
-        {
           "path": "maps/spv3_covieship_covenant.yelo",
           "sha256": "3425a15e0a6e4fa831124bef5485237f4d53abdcf8444cee09463ca2d920b867",
           "size": 360161555
-        },
-        {
-          "path": "maps/spv3_lobby_spartan.yelo",
-          "sha256": "542be04ad88c440db6879fe55f4c470069e6673aacd1d821e025fc495c9b5621",
-          "size": 395231902
-        },
-        {
-          "path": "maps/spv3_lobby_flood.yelo",
-          "sha256": "68df72d56e289cdb59d4a42e8e64c9c6acc4e14c13339c79db00e0414e3850f9",
-          "size": 393316833
-        },
-        {
-          "path": "maps/spv3_engine_spartan.yelo",
-          "sha256": "577bc3a7a8e5a64ed9eaa500ff1429d1b554491afc750ccd5bd43e7d9c90edee",
-          "size": 474393858
-        },
-        {
-          "path": "maps/spv3_engine_flood.yelo",
-          "sha256": "fb1a9b7cf3902083a02b18cf11ad16855107f0a1a9813408d5263a3a13acc387",
-          "size": 509284076
-        },
-        {
-          "path": "maps/spv3_covieship_spartan.yelo",
-          "sha256": "86f41231a89ec7c66798541f321363d05e00183762e1833dc72b1de0c67df502",
-          "size": 414218014
-        },
-        {
-          "path": "maps/spv3_covieship_flood.yelo",
-          "sha256": "a0176f743a0b508c3fd705fe1f4b6e53a21cda5044de337b4b0fc070ffe96fb6",
-          "size": 413551754
-        },
-        {
-          "path": "maps/spv3_rockslide_spartan.yelo",
-          "sha256": "81ad8068f37ea83157ad20194808c0aaa17399fef567b64c608c652782746a27",
-          "size": 429060259
-        },
-        {
-          "path": "maps/spv3_rockslide_flood.yelo",
-          "sha256": "758d599d2b504af2b070f0988e101bf79403ca4523be6b6aa4cabc3afa9de52f",
-          "size": 421019259
-        },
-        {
-          "path": "maps/spv3_swamptower_spartan.yelo",
-          "sha256": "0c702c92873f55f58b081c7123de2b1fcaf06beecda110030682e6ace797d0c4",
-          "size": 431600633
-        },
-        {
-          "path": "maps/spv3_swamptower_flood.yelo",
-          "sha256": "9994bd4ed834e9f5f54773f7576eb09698973a0dc6499b89310f46372afd0977",
-          "size": 423478244
-        },
-        {
-          "path": "maps/spv3_tower_spartan.yelo",
-          "sha256": "8cf9550b1e51f077bfe00d3e6547a6eccee588d22f11d4a4a46a27bb6d030a3c",
-          "size": 399788272
-        },
-        {
-          "path": "maps/spv3_keyes_spartan.yelo",
-          "sha256": "1d1d9efdd86ae9caa4f331119fa4cf58db72d0f552133870486544942e35d431",
-          "size": 463189185
-        },
-        {
-          "path": "maps/ui.yelo",
-          "sha256": "329c40fabecd0bed578da833db97921daea08d76aac55fc9cf89f2c657b64c75",
-          "size": 576280374
         }
       ]
     },
@@ -265,11 +187,6 @@
           "path": "SPV3.3 Credits.pdf",
           "sha256": "1f98f2b8886b09ad43665b0a61143b1f18256ff83083493d96944c64e834fcd2",
           "size": 60889
-        },
-        {
-          "path": "spv33.xml",
-          "sha256": "458431a33710b3f9ad9e34bf882f17f311da56b91f56b089d3439bb15117739a",
-          "size": 7366
         },
         {
           "path": "strings.dll",
@@ -547,11 +464,6 @@
           "size": 115828
         },
         {
-          "path": "controls/spv3.4_extras.dll",
-          "sha256": "309aa04ff13c30867b46bfcfdca069ff72406a3234632d8f478b3c60f9cc000c",
-          "size": 214016
-        },
-        {
           "path": "controls/spv3_borderless.dll",
           "sha256": "e2fefde20a24f9467c2a11d2ea778a1f8b9bb801a98b40af0b0ea3b0d3685691",
           "size": 4096
@@ -560,11 +472,6 @@
           "path": "controls/spv3_discord.dll",
           "sha256": "0512f32d4dcd113d69295cf957976e33af9d386fe2060e3c52ffcecb36e0cebd",
           "size": 13312
-        },
-        {
-          "path": "controls/spv3_physics.dll",
-          "sha256": "98ec52433cf1dbcd70888d952618720441c770105c0e8c1bf0d416ef400ae298",
-          "size": 1039360
         },
         {
           "path": "controls/spv3_sharp_text.dll",
@@ -732,240 +639,6 @@
       ]
     },
     {
-      "name": "SPV3.4_map_spv3_lumoria_a_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/52zafdoj8e8f1yl/SPV3.4_map_spv3_lumoria_a_2026-12-13.zip/file",
-      "sha256": "f5f99aa89b6891d1099927c514168ddb3ca1f2ed430dbadb1aedaffb80d44aaa",
-      "size": 164632827,
-      "files": [
-        {
-          "path": "maps/spv3_lumoria_a.yelo",
-          "sha256": "76e6e80a82c4a32fc937ba52157ad7786769ffeb2c34ea3934b65bca70668958",
-          "size": 504741655
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3_lumoria_b_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/9jnafa86u9ssm5n/SPV3.4_map_spv3_lumoria_b_2026-12-13.zip/file",
-      "sha256": "883d53df0cea0a98231f70fc26e32426d3b3401cd6a74930416c7c6d81a8a22f",
-      "size": 161060676,
-      "files": [
-        {
-          "path": "maps/spv3_lumoria_b.yelo",
-          "sha256": "ccc20fa0f5b5b2038fde7316752fc1c1fdf3c37f02f51c656607d5d3108ad4e8",
-          "size": 519530121
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3_lumoria_cd_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/xytrdmj499vlt5r/SPV3.4_map_spv3_lumoria_cd_2026-12-13.zip/file",
-      "sha256": "c93abccbb3b22d66a80415d1e97abbbc4a9194a460f706a1a78cac6d579c9548",
-      "size": 161684226,
-      "files": [
-        {
-          "path": "maps/spv3_lumoria_cd.yelo",
-          "sha256": "7fa6cb7abd330b42db6bc18965093fb59e7c3f1c3a6cad1e4bc46130765fb2cd",
-          "size": 531170132
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3a05_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/1dumo3h3udky7hi/SPV3.4_map_spv3a05_2026-12-13.zip/file",
-      "sha256": "f7a9e27b73d3bd68aa2d1555ae131aa4c864131eda63b285bbacbbcc1f5bcb60",
-      "size": 152766668,
-      "files": [
-        {
-          "path": "maps/spv3a05.yelo",
-          "sha256": "715a9616c7aeaf9b2bcb4ee1a8703f90988066056ba5987926ec6e69621dd671",
-          "size": 380580943
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3a10_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/km0kzk3lxpxlt68/SPV3.4_map_spv3a10_2026-12-13.zip/file",
-      "sha256": "9a9f9f6c7f43415996230b5cee8bb17bdbefbd017b1a6735adedec9dc6a7ad7e",
-      "size": 208152643,
-      "files": [
-        {
-          "path": "maps/spv3a10.yelo",
-          "sha256": "449443c2d6b080fb6395986ba6c15bb8a598885294e45f0f191ca4127c64c6c5",
-          "size": 493466736
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3a30_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/x1dwcoo84u6de18/SPV3.4_map_spv3a30_2026-12-13.zip/file",
-      "sha256": "9ccf5f11bf114a69a37ad3b60d4b6ac33f1cf338369fc771999c3a7c2bd22f9d",
-      "size": 127936345,
-      "files": [
-        {
-          "path": "maps/spv3a30.yelo",
-          "sha256": "c892ccb0d21a01a54c54b0303416ea06537a8ae06611c7b6b2ce4e4592d936ba",
-          "size": 338744106
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3a50_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/on8x8fpteqy7vnc/SPV3.4_map_spv3a50_2026-12-13.zip/file",
-      "sha256": "5f586498f99c53cf1de4ed94862267260bbe2683736dd07d3d535d16dbb2bbc0",
-      "size": 163036191,
-      "files": [
-        {
-          "path": "maps/spv3a50.yelo",
-          "sha256": "99511b322c09f9dce3e7e285d129528e4e3099fbb3bb4a1e63ec338e9924032c",
-          "size": 431587283
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3b30_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/4w0e3ohcxiecjq7/SPV3.4_map_spv3b30_2026-12-13.zip/file",
-      "sha256": "7dcdd408df704942fa9281704bb5e4a7c9419fe72883826202b93cdc8ae4624f",
-      "size": 120919696,
-      "files": [
-        {
-          "path": "maps/spv3b30.yelo",
-          "sha256": "6099eb0c67f9e972655aabbad08cad5164aa6852f23348e4756b598d9577d5fe",
-          "size": 317224664
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3b30_evolved_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/2allitih6h1q5bc/SPV3.4_map_spv3b30_evolved_2026-12-13.zip/file",
-      "sha256": "e308346fa49c3b8c6695cc4ee0fd6c1382eb3591ce5af85ddb03551c18f2fcf6",
-      "size": 188447828,
-      "files": [
-        {
-          "path": "maps/spv3b30_evolved.yelo",
-          "sha256": "6f8b71e4b41ab51aa0578a35124efd18584799209b7bf753ff32a4c25453c688",
-          "size": 423209535
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3b40_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/9x8urhw5s02zxpk/SPV3.4_map_spv3b40_2026-12-13.zip/file",
-      "sha256": "58905fc1929c7a42d98c631c227972e5771c683f103349d4d1262f5de1b33661",
-      "size": 136040592,
-      "files": [
-        {
-          "path": "maps/spv3b40.yelo",
-          "sha256": "634b556aeff432796649a32cd87e13c38b4850e2876c7363477f13c6cb996c78",
-          "size": 380481257
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3c10_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/2h8e404yjfehmsm/SPV3.4_map_spv3c10_2026-12-13.zip/file",
-      "sha256": "638313ef8f287ef03d1e811d333c004a2f4e0f031d5b03532037b8d2c71fb9f4",
-      "size": 142582067,
-      "files": [
-        {
-          "path": "maps/spv3c10.yelo",
-          "sha256": "625ff408a2e708fc259b1d9b3b9bf94fad8854850808e4f9f9f3605ce66f39f0",
-          "size": 349967966
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3c20_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/lyt9effsvf89aa4/SPV3.4_map_spv3c20_2026-12-13.zip/file",
-      "sha256": "697f86f04898b9f431921df1aa869b8ee015ca99f8da6eb62e226fbd6f9969d7",
-      "size": 95837137,
-      "files": [
-        {
-          "path": "maps/spv3c20.yelo",
-          "sha256": "5e6507554feef41041a06e726e86c53214e7171b5ed90b51a84b77c85f0de962",
-          "size": 252108810
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3c40_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/d5yq3lgz55w29n7/SPV3.4_map_spv3c40_2026-12-13.zip/file",
-      "sha256": "b05e575daeaa15c19624f32e4aabdc4edd15ca807b21d105ada21d065901dad2",
-      "size": 137406866,
-      "files": [
-        {
-          "path": "maps/spv3c40.yelo",
-          "sha256": "3af71d3d624a9de56f905b16539fb2250ae82dfd9e419a648381893ecabcdfaa",
-          "size": 378858118
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3d20_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/y9hd5kzwec77avn/SPV3.4_map_spv3d20_2026-12-13.zip/file",
-      "sha256": "3ab4a6afd31b38368455159f78c97fbffdacb9a26998b054c718945ca22971f2",
-      "size": 116747714,
-      "files": [
-        {
-          "path": "maps/spv3d20.yelo",
-          "sha256": "837cbda128e02c3621da8a5aa53fe55fd5d1a4b995845eac31183366d454a9e7",
-          "size": 288809777
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3d25_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/n9gwtyxfzldjsz1/SPV3.4_map_spv3d25_2026-12-13.zip/file",
-      "sha256": "49e40d769fc6e155aef42763e0e46dc1c26426ad0a1ae44769a97a37857c4b5b",
-      "size": 146451994,
-      "files": [
-        {
-          "path": "maps/spv3d25.yelo",
-          "sha256": "8602407b40d29d65b51af47092960c74ba0e603b81c124b7ffef8753b7c454ee",
-          "size": 377980134
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3d30_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/bysnh4hf2zrlpxx/SPV3.4_map_spv3d30_2026-12-13.zip/file",
-      "sha256": "0d459d53fdb3fb2e5e9e300c8274a4a554a84c7c754fe7c6f0d267ee1c2a916c",
-      "size": 123627121,
-      "files": [
-        {
-          "path": "maps/spv3d30.yelo",
-          "sha256": "591a3d79e4b807ee424191b70db13896d3fbb495afef2b660dd3d7337eec290e",
-          "size": 313611759
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3d30_evolved_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/j7rpwfr71kdmxvf/SPV3.4_map_spv3d30_evolved_2026-12-13.zip/file",
-      "sha256": "3b4b114269209ce757bbd9752153ab9b994536634043ecef47ea6f81922cb4c3",
-      "size": 169448694,
-      "files": [
-        {
-          "path": "maps/spv3d30_evolved.yelo",
-          "sha256": "b76c727b7ead952b983e76bf19ecc91d37d97b21d6f416ee46092e155ae2e90b",
-          "size": 401079556
-        }
-      ]
-    },
-    {
-      "name": "SPV3.4_map_spv3d40_2026-12-13.zip",
-      "url": "https://www.mediafire.com/file_premium/9btt8m2d9wbxgh4/SPV3.4_map_spv3d40_2026-12-13.zip/file",
-      "sha256": "a011c9f13dc5e30e7558effda2cd7aa2261c7d3e3eb9170312b317eb65accbf3",
-      "size": 218504974,
-      "files": [
-        {
-          "path": "maps/spv3d40.yelo",
-          "sha256": "64da3deed4b164eded69b3fdf723762c262599e90ca4b8a9ca254e03afa22580",
-          "size": 541548530
-        }
-      ]
-    },
-    {
       "name": "SPV3.4_programs_2026-12-24.zip",
       "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updates/2026-12-24/SPV3.4_programs_2026-12-24.zip",
       "sha256": "aa525a4e2edfefc475e868403acffac39490f110f39126b068cec34459a71156",
@@ -985,6 +658,461 @@
           "path": "controls/spv3_physics.dll",
           "sha256": "98ec52433cf1dbcd70888d952618720441c770105c0e8c1bf0d416ef400ae298",
           "size": 1039360
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_ui_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/l3fewjugakfek9x/SPV3.4_map_ui_2026-12-24.zip/file",
+      "sha256": "7bd13d360584655b61658f421a64f13b2da4a0265e2f65d656ca2e01a9154155",
+      "size": 68849339,
+      "files": [
+        {
+          "path": "maps/ui.yelo",
+          "sha256": "c1acfd802952d53f32cdaa86fc2ac3043b36c9912569f5570f59e5d9350e431e",
+          "size": 574502555
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3a05_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/p12dw1vpgiays2b/SPV3.4_map_spv3a05_2026-12-24.zip/file",
+      "sha256": "d74e24478fac5154f7a573ac198eba644ef2af3190be9b32a5d989dd7540526d",
+      "size": 152766577,
+      "files": [
+        {
+          "path": "maps/spv3a05.yelo",
+          "sha256": "23d2eae275be5c75c7421b2b3c537ce1d08a6756e3e78dfa92313087b4e22980",
+          "size": 380580815
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3a10_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/a2xhqwfns01vla6/SPV3.4_map_spv3a10_2026-12-24.zip/file",
+      "sha256": "610bef0fd3e47d28dc82e0ec65e95fdd7e8b37f4530d021e87d8e29136d7de33",
+      "size": 208152594,
+      "files": [
+        {
+          "path": "maps/spv3a10.yelo",
+          "sha256": "efefb1d3882cf233a56f0c755ffd8b11f82078f351a159980b57ea66a010fd99",
+          "size": 493464394
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3a30_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/j0pd8uj3ijh5zrj/SPV3.4_map_spv3a30_2026-12-24.zip/file",
+      "sha256": "c61ae51c5be5576a6269ffdc8f826ff4ebd400e340bc5b13cdc1f170c46216b4",
+      "size": 127936003,
+      "files": [
+        {
+          "path": "maps/spv3a30.yelo",
+          "sha256": "c875d23668719d8bb1361269f2f38ceceed0dd3c9d6586475ada6b692aaf304e",
+          "size": 338741455
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3a50_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/x2wpfjkojc2sihc/SPV3.4_map_spv3a50_2026-12-24.zip/file",
+      "sha256": "741faceda8eff016a18b55deb14c4ad2e57ac987c7dee3c7cc975622bf08c737",
+      "size": 163036114,
+      "files": [
+        {
+          "path": "maps/spv3a50.yelo",
+          "sha256": "a472f41d8b10658f1efab897d327566394f494fbc5f441d3c5aa72ab422a88a1",
+          "size": 431584643
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3b30_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/iuxs63i2ta3nfj9/SPV3.4_map_spv3b30_2026-12-24.zip/file",
+      "sha256": "d5eefbc6e9384af5ce263bbea299f5d6c649154a102683bd01003a2b9d0be5bf",
+      "size": 120919222,
+      "files": [
+        {
+          "path": "maps/spv3b30.yelo",
+          "sha256": "01d831662ee1595a5b1b01a46b23d19c84e91c1b8dab531b13da5b2945362475",
+          "size": 317221562
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3b30_evolved_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/h2qsj53yaqg88z8/SPV3.4_map_spv3b30_evolved_2026-12-24.zip/file",
+      "sha256": "41f0494e26916b47fc88e58f7c770f29f94525bedfb20572bb20d9815ee4e8a1",
+      "size": 188448066,
+      "files": [
+        {
+          "path": "maps/spv3b30_evolved.yelo",
+          "sha256": "1e75b220bc4785d2d2428615218f1e5f48b8832c8d08b7bc2eb46ca5586fddf7",
+          "size": 423209355
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3c10_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/twkwf4x1imrafx1/SPV3.4_map_spv3c10_2026-12-24.zip/file",
+      "sha256": "416b5b6a07646b3943783aea5c99f5fb35227cb8c8699118fc112a9de633c894",
+      "size": 142581863,
+      "files": [
+        {
+          "path": "maps/spv3c10.yelo",
+          "sha256": "954809b6fcad2f2f97fd6e71a0539c143ce72b2e88f09f270863a5e155e6ed99",
+          "size": 349965095
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3c20_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/sz9hh1juz7crwcl/SPV3.4_map_spv3c20_2026-12-24.zip/file",
+      "sha256": "eaac10d32c1fff938ece4d2c0db50aa97365d7dfc2aedf90927af450ee2eb4ae",
+      "size": 95836863,
+      "files": [
+        {
+          "path": "maps/spv3c20.yelo",
+          "sha256": "bff1c49c3286007aca1d0f478b9d3e5501bf86f1c5ff8f6028d0a75ffcb51b48",
+          "size": 252106278
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3d20_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/2trfqc3t624jvjq/SPV3.4_map_spv3d20_2026-12-24.zip/file",
+      "sha256": "e0d6dc460e499a4865eda0427e7c4c46d43ea974be3e4c394eead631b1709f82",
+      "size": 116747507,
+      "files": [
+        {
+          "path": "maps/spv3d20.yelo",
+          "sha256": "3bb6e8bf998f5d8c1f1fc152e8f721f1ba19fc0b0adf85bae6dabd4ca36d95e6",
+          "size": 288807246
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3d25_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/961f79vt23cv3l8/SPV3.4_map_spv3d25_2026-12-24.zip/file",
+      "sha256": "bd891df6eaa8b6b6ff726ea50a19682b02bd37de2960e4b9b32aa47f31e77b73",
+      "size": 146519735,
+      "files": [
+        {
+          "path": "maps/spv3d25.yelo",
+          "sha256": "88d573390107829d653cf9f12ea9d6c8f4e0dafcfd0a3d481607366f2ac8d1d1",
+          "size": 378275055
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3d30_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/5aqpoajui6884ah/SPV3.4_map_spv3d30_2026-12-24.zip/file",
+      "sha256": "6372c0ee60bdc09b694975e89cc3accff9c9516475cc27580d8e7c76c14f3b75",
+      "size": 123693950,
+      "files": [
+        {
+          "path": "maps/spv3d30.yelo",
+          "sha256": "e39f0439b9adf8f022646b69ddafc2b8d5ac66f98a900bf2cde6932b53466608",
+          "size": 313906539
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3d30_evolved_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/ntkfiadrksvlldl/SPV3.4_map_spv3d30_evolved_2026-12-24.zip/file",
+      "sha256": "ff73028af30ffc8c6acf1d9d90059149815b35a457db42a37f0d58b3472761a4",
+      "size": 169448949,
+      "files": [
+        {
+          "path": "maps/spv3d30_evolved.yelo",
+          "sha256": "c4a0339d75e18292604ecd91e51b7de880548e9c9abbd13b65886b90f793d509",
+          "size": 401079416
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3d40_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/q82vygsqto1n5o4/SPV3.4_map_spv3d40_2026-12-24.zip/file",
+      "sha256": "849b7d7162b0611b3f16cfde570303016855fab71ea2bdae4fae0ebcc90604cd",
+      "size": 218504663,
+      "files": [
+        {
+          "path": "maps/spv3d40.yelo",
+          "sha256": "a296d1bde4bc2d6b1aacf0a61e1f7bb04db40beb0c751fd720ed6b1a8e92b41d",
+          "size": 541546007
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_lumoria_a_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/bv5jddb2m8bt9vr/SPV3.4_map_spv3_lumoria_a_2026-12-24.zip/file",
+      "sha256": "4c937764fc7d95d058e3405c4040c1384d8aae44009b5e82bea97dff2b704924",
+      "size": 164700682,
+      "files": [
+        {
+          "path": "maps/spv3_lumoria_a.yelo",
+          "sha256": "de864193e8f4269a23a99ed63453506eee0f4d6a9bb9027c14bf2f082386c477",
+          "size": 505036404
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_lumoria_b_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/4pm3tptot6ih0jj/SPV3.4_map_spv3_lumoria_b_2026-12-24.zip/file",
+      "sha256": "8b9ab78f7ea536a48637fc7a53c6ebce325be6cd5d3e39b245fea8edea460e1b",
+      "size": 161128621,
+      "files": [
+        {
+          "path": "maps/spv3_lumoria_b.yelo",
+          "sha256": "a6aaaf110f8bb4fc314059fdf54e8e753eec4c437b03485aa4f64207ebdd0fc0",
+          "size": 519825521
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_lumoria_cd_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/wv2zpl4umht2s2g/SPV3.4_map_spv3_lumoria_cd_2026-12-24.zip/file",
+      "sha256": "d925c3e51999dfc7684cb724876baa24145bab89757a003b68c5bd8079a1d1e1",
+      "size": 161684958,
+      "files": [
+        {
+          "path": "maps/spv3_lumoria_cd.yelo",
+          "sha256": "be7437de1095af31447b3890534caeb71ff5c19cbc71ebb71cb413c98ead4c7c",
+          "size": 531173600
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3b40_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/rh0275koorjn5f0/SPV3.4_map_spv3b40_2026-12-24.zip/file",
+      "sha256": "17bcd34babf38ee56cac84480e8a09eb5144027ad7dce5f6d67cfc2a4aa54b42",
+      "size": 135470955,
+      "files": [
+        {
+          "path": "maps/spv3b40.yelo",
+          "sha256": "eee7762270520265a61ab3aa2897296bd00894e8d9beb6b2ccacc9a915d237b8",
+          "size": 376109561
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3c40_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/yjyvv40bluq697c/SPV3.4_map_spv3c40_2026-12-24.zip/file",
+      "sha256": "702e72ef484bb0f178d66f45033d70361deb62a744d285bb5ebeec637fba3d84",
+      "size": 137377263,
+      "files": [
+        {
+          "path": "maps/spv3c40.yelo",
+          "sha256": "bbd48caf14d6c8fa3312544e5f65710c8f7f198bab1e1eb6dd805ed32ed0e1da",
+          "size": 371348983
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_lobby_flood_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/yh9paqy5t4cra3u/SPV3.4_map_spv3_lobby_flood_2026-12-24.zip/file",
+      "sha256": "979235a0f9f6c118c68a1c29161df251a9f542a6ae97f9c9e68b8b72bb540617",
+      "size": 102635071,
+      "files": [
+        {
+          "path": "maps/spv3_lobby_flood.yelo",
+          "sha256": "c203d5bba57602778fe1de3f444c92f5ffdbc016a80832598dcc1e36c85adebe",
+          "size": 393316892
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_lobby_spartan_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/dv5brmhp2w87uqy/SPV3.4_map_spv3_lobby_spartan_2026-12-24.zip/file",
+      "sha256": "7e14a1e0f5bd1e8ef8925124cb0681262a6ef9cdc8b358d65ae7e5e2604e0665",
+      "size": 105929822,
+      "files": [
+        {
+          "path": "maps/spv3_lobby_spartan.yelo",
+          "sha256": "e4439c937232e3c04fd74eebfa68606eff453904b8a587949f5bbfc340656930",
+          "size": 395231958
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_covieship_flood_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/ojow23y0q6s1m1f/SPV3.4_map_spv3_covieship_flood_2026-12-24.zip/file",
+      "sha256": "34b193ed71f81b62589e4d0b7b4a42694149fdcf67edb921a9c551c873a83589",
+      "size": 115951077,
+      "files": [
+        {
+          "path": "maps/spv3_covieship_flood.yelo",
+          "sha256": "aada5b8eca6ecd7b588e2851addd0a66d46660ee1333725c119d9ef9bf8cbe4b",
+          "size": 413551919
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_covieship_spartan_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/qcrhlajdhoq6asl/SPV3.4_map_spv3_covieship_spartan_2026-12-24.zip/file",
+      "sha256": "6598c66ca64b907b4f104dbbedf93cfcd88d929098432660f409a25689375def",
+      "size": 118150032,
+      "files": [
+        {
+          "path": "maps/spv3_covieship_spartan.yelo",
+          "sha256": "30a52dbbcdccb4cd2ad523eb19215fb84a5baad721bfde7fd1c567e1e0cc8511",
+          "size": 414218020
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_engine_flood_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/25m3sda73plviep/SPV3.4_map_spv3_engine_flood_2026-12-24.zip/file",
+      "sha256": "a2370daafaa03a0915ed788db055076263dc753fe383c044fa961f533e6bc2a2",
+      "size": 159640438,
+      "files": [
+        {
+          "path": "maps/spv3_engine_flood.yelo",
+          "sha256": "b390ad900122ff4491f0cfbff1a35d0b6aa2a468045e798ffea64a4cd79a088b",
+          "size": 509284234
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_engine_spartan_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/cfprd04au7mq89r/SPV3.4_map_spv3_engine_spartan_2026-12-24.zip/file",
+      "sha256": "a4f3d449a2668ed77017664915993e170e4d9fa9fc58d9ff5b6eef7a4ef53a14",
+      "size": 147574157,
+      "files": [
+        {
+          "path": "maps/spv3_engine_spartan.yelo",
+          "sha256": "2e1cd8c0aaab68a34d8d977b967a8794ed05c36a3052cf66eaeb027a62dd280f",
+          "size": 474393821
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_engine_covenant_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/qhwf9las7661kg1/SPV3.4_map_spv3_engine_covenant_2026-12-24.zip/file",
+      "sha256": "d581cf3097124cf77a7ef636e494097e1d397b50381c6b2181d6554e23f510c3",
+      "size": 122530553,
+      "files": [
+        {
+          "path": "maps/spv3_engine_covenant.yelo",
+          "sha256": "8f505630adb241d5bc9ad0b92bbf2cd0a4aa3f946ab122d770d823f2e0308612",
+          "size": 383982524
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_rockslide_flood_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/xgb9sigm0fcn2r0/SPV3.4_map_spv3_rockslide_flood_2026-12-24.zip/file",
+      "sha256": "c147694e251c976e06d4be984371ba3f41cd1e39cd88398d373ce99345c13ce3",
+      "size": 113796556,
+      "files": [
+        {
+          "path": "maps/spv3_rockslide_flood.yelo",
+          "sha256": "757caa27f201bb12e5680f62eaf7b0d3c2fdd3bfcad95d1e8a2f3b3d7d2d00c4",
+          "size": 421019430
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_rockslide_spartan_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/672m1si3vqbw8f8/SPV3.4_map_spv3_rockslide_spartan_2026-12-24.zip/file",
+      "sha256": "21d5d1998902825781dea9fbfea1666d63abb9e2e778fc9c789da5407b8e0654",
+      "size": 111148777,
+      "files": [
+        {
+          "path": "maps/spv3_rockslide_spartan.yelo",
+          "sha256": "5f8066a08c2dd70ee30d814756ed9295fbd7c8abe0ec7e0f875a0e035f298ee3",
+          "size": 429060137
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_rockslide_covenant_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/eyf3df1xoaptfb1/SPV3.4_map_spv3_rockslide_covenant_2026-12-24.zip/file",
+      "sha256": "a7a01556961186f03f6558d45ff2d31bf11a26c4e6a42472990447f62d49dada",
+      "size": 69270949,
+      "files": [
+        {
+          "path": "maps/spv3_rockslide_covenant.yelo",
+          "sha256": "379ca5934a53d243fa0cd6ecabe6daadf45eb1e2c1401c114fa1cbb287f2f91b",
+          "size": 253785339
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_swamptower_spartan_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/t3vgrd5wvtegvqw/SPV3.4_map_spv3_swamptower_spartan_2026-12-24.zip/file",
+      "sha256": "892f4b21f1095ec5a855caf481d81a5ddddd15178568977c8bac002dccad26fa",
+      "size": 130354435,
+      "files": [
+        {
+          "path": "maps/spv3_swamptower_spartan.yelo",
+          "sha256": "7b588fd2f955685bd1c4d0a3d1cad2cbdf7d740d175d3d3ea6b9dca8df21d34e",
+          "size": 431600703
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_keyes_spartan_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/11z6iuwl2a2l50d/SPV3.4_map_spv3_keyes_spartan_2026-12-24.zip/file",
+      "sha256": "8d4e0219102d152ad48f230e09a4b23d43582cf03e132a035bd9fa1bd8cec381",
+      "size": 134372509,
+      "files": [
+        {
+          "path": "maps/spv3_keyes_spartan.yelo",
+          "sha256": "8cb9db571663b89827c0bf7b12d09f8e2540d0b497f5b504b05e61f295a75a9d",
+          "size": 463189481
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_tower_spartan_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/lj65cucjhsglzd7/SPV3.4_map_spv3_tower_spartan_2026-12-24.zip/file",
+      "sha256": "7ff3faa927a8bde25a32bd64fa02d4f229425eb9b5fc41113cedb7d202dce238",
+      "size": 107592836,
+      "files": [
+        {
+          "path": "maps/spv3_tower_spartan.yelo",
+          "sha256": "18192aa595049d6a65796b932d0cf02308a36aecbb2adc69e230372a201ba6a8",
+          "size": 408108662
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_swamptower_covenant_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/rnoqc1gzt6x40eo/SPV3.4_map_spv3_swamptower_covenant_2026-12-24.zip/file",
+      "sha256": "76722b13121de822b05f042e347cdc5dd2aeca09367e52452a12c5390683ca2f",
+      "size": 113721331,
+      "files": [
+        {
+          "path": "maps/spv3_swamptower_covenant.yelo",
+          "sha256": "0474747795eb7823d664bd3500f2b7b2f4e0fa74fb4962fa6b5b7e0b99773845",
+          "size": 368152190
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_lobby_covenant_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/waiya6jfy0othix/SPV3.4_map_spv3_lobby_covenant_2026-12-24.zip/file",
+      "sha256": "c19db36aaa27e573f9998968c23c6fc608fb9cfd40723de4963df45ff1c78fa0",
+      "size": 101931857,
+      "files": [
+        {
+          "path": "maps/spv3_lobby_covenant.yelo",
+          "sha256": "be3457b2a6ffa25bbd219f1886863af9da8c14f7e0f67c6e26bf93b9f3b374a0",
+          "size": 401992149
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_map_spv3_swamptower_flood_2026-12-24.zip",
+      "url": "https://www.mediafire.com/file_premium/dq4aaf3yl3z1xoo/SPV3.4_map_spv3_swamptower_flood_2026-12-24.zip/file",
+      "sha256": "cb4a2180b1966a6089c74f9fc217ad1668bcedc23dedeeb6dc269cfd81a0648c",
+      "size": 126410147,
+      "files": [
+        {
+          "path": "maps/spv3_swamptower_flood.yelo",
+          "sha256": "5b35aeb011496b51d5f8d4bc6caabd90684515206be65b060a4c7ea01a0fa5f9",
+          "size": 423478295
         }
       ]
     }
