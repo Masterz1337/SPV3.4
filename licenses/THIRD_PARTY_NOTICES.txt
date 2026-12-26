@@ -29,7 +29,7 @@ OpenSauce for Halo Custom Edition - Kornner Studios                         GNU 
   SPV3's changes to dinput8.dll and the shader files are listed byte for byte in PATCHES.md and can be rebuilt
   with the scripts in SPV3's source repository.
 
-CEnshine shader fixes - Sledmine and contributors                           no licence stated; credited here
+CEnshine shader fixes - Sledmine and contributors                           GNU GPL v3 - GPL-3.0.txt
   Used in: shaders\*.enc (on top of OpenSauce's shaders)
   Source: https://github.com/Sledmine/censhine
 
@@ -49,8 +49,12 @@ Box3D - Erin Catto                                                          MIT 
   Used in: controls\spv3_physics.dll
   Source: https://github.com/erincatto/box3d
 
-Halo CE Box3D physics mod - Halo CE Box3D contributors                      MIT - mcc_box3d_physics\LICENSE.txt
+Halo CE Box3D physics mod - jojoxdk and contributors                        MIT - mcc_box3d_physics\LICENSE.txt
   Used in: controls\spv3_physics.dll
+
+Lua 5.4.6 - Lua.org, PUC-Rio                                                MIT - lua\LICENSE.txt
+  Used in: controls\spv3_lua.dll
+  Source: https://github.com/lua/lua
 
 SPV3 Loader / HXE - Emilian "Miris" Roman and contributors               zlib - spv3_loader_hxe\LICENSE.txt
   Used in: the launcher's pictures (spv3.ico, logo, background, controller drawing), doom.bin, photo.bin
