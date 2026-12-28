@@ -4,7 +4,7 @@
   "message_link": "https://www.mediafire.com/file_premium/z8j2wl98yufcasb/SPV3.4_2026-12-13.zip/file",
   "latest_launcher": "0.32",
   "update_page": "https://github.com/Masterz1337/SPV3.4/releases/latest",
-  "update_notes": "Dec 28: launcher 0.32 - a bigger update window that works with a controller (Steam Deck), and a warning if the launcher is started from inside the zip. New SPV3 for MCC files - MCC's SPV3 menu now lists SPV3 Campaign, SPV3 Lumoria and SPV3 Firefight. If you play SPV3 in MCC: close MCC, update the launcher, then press Install on the Install to MCC page again. Dec 24 map update (about 4.5 GB in 35 map zips; the launcher only downloads what you don't have): all campaign maps and the main menu are rebuilt - terminal text no longer runs off the right side of the screen, and A30 has its latest script changes. The firefight maps are rebuilt with a second player start, for co-op testing in MCC. Also fixes a mistake in the last update that could offer an older SPV3.4 Extras DLL. If you installed an update on Dec 23 or 24, install this one too, so you have the Continue / mission resume fix (Extras v0.47). From earlier today: launcher 0.31 with one-button Install to MCC (subscribe to the three Workshop items on that page once, and start MCC with anti-cheat disabled).",
+  "update_notes": "Dec 28, second update: new SPV3 for MCC files (wrapper v0.10.44) with a fix for MCC closing while an SPV3 map loads. Close MCC, then press Install on the Install to MCC page again to get it. Dec 28: launcher 0.32 - a bigger update window that works with a controller (Steam Deck), and a warning if the launcher is started from inside the zip. New SPV3 for MCC files - MCC's SPV3 menu now lists SPV3 Campaign, SPV3 Lumoria and SPV3 Firefight. If you play SPV3 in MCC: close MCC, update the launcher, then press Install on the Install to MCC page again. Dec 24 map update (about 4.5 GB in 35 map zips; the launcher only downloads what you don't have): all campaign maps and the main menu are rebuilt - terminal text no longer runs off the right side of the screen, and A30 has its latest script changes. The firefight maps are rebuilt with a second player start, for co-op testing in MCC. Also fixes a mistake in the last update that could offer an older SPV3.4 Extras DLL. If you installed an update on Dec 23 or 24, install this one too, so you have the Continue / mission resume fix (Extras v0.47). From earlier today: launcher 0.31 with one-button Install to MCC (subscribe to the three Workshop items on that page once, and start MCC with anti-cheat disabled).",
   "files": [
     {
       "path": "spv33.xml",
@@ -1118,9 +1118,9 @@
     }
   ],
   "mcc_kit": {
-    "version": "2026-12-28.0045",
-    "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updates/2026-12-28/SPV3.4_MCC_kit_2026-12-28.zip",
-    "sha256": "9a35cc2dc856c30bcc096f5fe84f884aba8caad9206f1cc3cae570a09644a3fb",
-    "size": 86210948
+    "version": "2026-12-28.0205",
+    "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updates/2026-12-28/SPV3.4_MCC_kit_2026-12-28.0205.zip",
+    "sha256": "e5bcffd76b35fd7d5e8f8852406b30b70f2ea309c7e03486e84b0a8cdc55eb5b",
+    "size": 86211821
   }
 }
