@@ -1,7 +1,7 @@
-SHA-256 of the program files in the SPV3.4 release (2026-12-23), from release\spv3_release_files.txt.
+SHA-256 of the program files in the SPV3.4 release (2026-12-28), from release\spv3_release_files.txt.
 SPV3 = our code (source in this repository); PATCHED = see PATCHES.md; THIRD PARTY = shipped unchanged.
 
-4eaa879e18a5428423731fce7e3f59771991ba66a85d45258554cff9394f3b47  SPV3         SPV3.4.exe
+290279fe270c2c6a19af53a99bc9905ad7b48779aa36285dc3d007c4975787aa  SPV3         SPV3.4.exe
 15a7f56213e9b2156dba5fdba0de50d4eb1c7efb74e39b9d27bed094e621db5b  PATCHED      haloce.exe
 726f2beca3ca926cb5cfc630005062431594ffbd34064f71038aff618a1203de  PATCHED      dinput8.dll
 86e39b5995af0e042fcdaa85fe2aefd7c9ddc7ad65e6327bd5e7058bc3ab615f  THIRD PARTY  msvcr120.dll

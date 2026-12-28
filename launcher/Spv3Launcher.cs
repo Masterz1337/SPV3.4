@@ -1,4 +1,4 @@
-// SPV3.4 launcher / configurator - test build 0.31 (0.31: Install to MCC does everything: finds MCC on any drive or lets the player choose the folder, downloads the MCC files and installs them; 0.30.1: Install to MCC takes over an older SPV3 menu DLL left by the test bats instead of refusing it as another mod; 0.30: controller and mouse & keyboard presets in Settings - SPV3 and all of MCC's Halo: CE layouts, for the CE profile; 0.29: no more campaign-resume lines in initc.txt (they forced Legendary); 0.28: the Install to MCC page installs and removes SPV3 for MCC from the mcc folder; 0.27.2: the install progress bar counts unpacking and installing too, no Windows focus outline on buttons (blue under Proton next to the controller highlight); 0.27.1: warning when the FOV is set above the calculated value, a lastprof.txt pointing outside this SPV3 folder is ignored, and launcher versions compare all three numbers; 0.27: updates can come as zips ("packages" in news.json); 0.26.2: MediaFire direct (premium) links; 0.26.1: news_channel=test reads news_test.json; 0.26: updates bar under the news with manual or automatic install; 0.25.3: credits drop-down, "Twitter" link; 0.25: news and update notices from GitHub; 0.24: borderless at any resolution, community links; 0.23: hover help, display choice, Chimera interpolation levels, custom resolution, live FOV). First version Written by Claude, 2026-12-03.
+// SPV3.4 launcher / configurator - test build 0.32 (0.32: update windows with large text that fill a Steam Deck screen and work fully with a controller, a warning when started from inside the zip or without the other SPV3 files; 0.31: Install to MCC does everything: finds MCC on any drive or lets the player choose the folder, downloads the MCC files and installs them; 0.30.1: Install to MCC takes over an older SPV3 menu DLL left by the test bats instead of refusing it as another mod; 0.30: controller and mouse & keyboard presets in Settings - SPV3 and all of MCC's Halo: CE layouts, for the CE profile; 0.29: no more campaign-resume lines in initc.txt (they forced Legendary); 0.28: the Install to MCC page installs and removes SPV3 for MCC from the mcc folder; 0.27.2: the install progress bar counts unpacking and installing too, no Windows focus outline on buttons (blue under Proton next to the controller highlight); 0.27.1: warning when the FOV is set above the calculated value, a lastprof.txt pointing outside this SPV3 folder is ignored, and launcher versions compare all three numbers; 0.27: updates can come as zips ("packages" in news.json); 0.26.2: MediaFire direct (premium) links; 0.26.1: news_channel=test reads news_test.json; 0.26: updates bar under the news with manual or automatic install; 0.25.3: credits drop-down, "Twitter" link; 0.25: news and update notices from GitHub; 0.24: borderless at any resolution, community links; 0.23: hover help, display choice, Chimera interpolation levels, custom resolution, live FOV). First version Written by Claude, 2026-12-03.
 // One file, C# 5, builds with the .NET Framework compiler that ships with Windows (see _claude_spv3_launcher_build.bat in L3K).
 // Everything it writes stays inside its own folder (profile\, spv3_launcher.ini, SPV3_test_report.txt),
 // except one optional per-user Windows value for the "high-performance GPU" switch.
@@ -22,7 +22,48 @@ namespace Spv3Launcher
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            if (!Unpacked.Check(AppDomain.CurrentDomain.BaseDirectory)) return;
             Application.Run(new MainForm());
+        }
+    }
+
+    // ---------------------------------------------------------------- started from inside the zip, or without the other SPV3 files?
+    // Opening SPV3.4.exe inside a zip makes Windows (or 7-Zip, WinRAR...) unpack it to a temporary folder and run it there,
+    // without the maps, and whatever is saved or installed there is thrown away. Checked before anything is written.
+    static class Unpacked
+    {
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern uint GetLongPathNameW(string shortPath, StringBuilder longPath, uint size);
+        static string Long(string p)
+        {
+            try { StringBuilder b = new StringBuilder(1024); uint n = GetLongPathNameW(p, b, 1024); if (n > 0 && n < 1024) p = b.ToString(); } catch { }
+            return p.Replace('/', '\\').TrimEnd('\\') + "\\";
+        }
+        public static bool InZip(string folder, string temp)
+        {
+            string f = Long(folder), t = Long(temp);
+            if (t.Length > 4 && f.StartsWith(t, StringComparison.OrdinalIgnoreCase)) return true;
+            // the folder names these programs make: Windows "Temp1_name.zip", 7-Zip "7zO...", WinRAR "Rar$EXa...", or a folder inside "name.zip"
+            return Regex.IsMatch(f, @"\\(Temp\d+_[^\\]*\.zip|7zO[0-9A-F]{6,}|Rar\$[A-Z]{2}[^\\]*|[^\\]+\.(zip|7z|rar))\\", RegexOptions.IgnoreCase);
+        }
+        public static bool FilesMissing(string folder)
+        {
+            return !File.Exists(Path.Combine(folder, "haloce.exe")) && !Directory.Exists(Path.Combine(folder, "maps"));
+        }
+        public const string ZipText = "SPV3.4 is running from inside the zip file, so it can't find the rest of SPV3. Nothing you change here would be saved.\n\n" +
+            "To set it up:\n\n1.  Close this message.\n2.  Right-click the SPV3.4 zip and choose \"Extract All...\".\n3.  Open the new folder it makes.\n4.  Start SPV3.4.exe from there.";
+        public const string MissingText = "The other SPV3 files (the maps folder and the game) are not next to SPV3.4.exe.\n\n" +
+            "If you copied only SPV3.4.exe out of the zip: right-click the zip, choose \"Extract All...\", and start SPV3.4.exe from the new folder.\n" +
+            "If you unpacked an update: its files belong inside your existing SPV3 folder.\n\nOpen the launcher here anyway?";
+        // false: don't start
+        public static bool Check(string folder)
+        {
+            try
+            {
+                if (InZip(folder, Path.GetTempPath())) { MessageBox.Show(ZipText, "SPV3.4 - Extract the zip first", MessageBoxButtons.OK, MessageBoxIcon.Warning); return false; }
+                if (FilesMissing(folder)) return MessageBox.Show(MissingText, "SPV3.4 - SPV3 files not found", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+            }
+            catch { }
+            return true;
         }
     }
 
@@ -1407,7 +1448,7 @@ namespace Spv3Launcher
         static readonly Font RowFont = new Font("Segoe UI", 10f);
         static readonly Color Line = Color.FromArgb(0x33, 0x41, 0x4A), Ink = Color.FromArgb(0xE6, 0xEA, 0xEC), Muted = Color.FromArgb(0x9A, 0xA6, 0xAD);
         static readonly Color Accent = Color.FromArgb(0xF2, 0xA3, 0x3A), AccentInk = Color.FromArgb(0x1A, 0x12, 0x06), Good = Color.FromArgb(0x5B, 0xC4, 0x89), Bad = Color.FromArgb(0xE8, 0x7C, 0x6A);
-        const string Version = "0.31 test build";
+        const string Version = "0.32 test build";
 
         readonly string app = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
         readonly Settings set;
@@ -1524,12 +1565,13 @@ namespace Spv3Launcher
         // Small screens (Steam Deck: 1280 x 800): with its title bar the window is taller than the screen and the bottom
         // buttons (Save / Cancel) fall off it. There the window drops its title bar and sits centred in the screen;
         // "Exit" in the menu (or Steam's own Exit Game) closes it.
+        Rectangle smallScreen;               // the whole screen when it is a small one, else empty
         void FitSmallScreen()
         {
             Rectangle wa = Screen.PrimaryScreen.WorkingArea;
             Size outer = SizeFromClientSize(ClientSize);
             if (outer.Height <= wa.Height && outer.Width <= wa.Width) return;
-            FormBorderStyle = FormBorderStyle.None;
+            FormBorderStyle = FormBorderStyle.None; smallScreen = wa;
             StartPosition = FormStartPosition.Manual;
             Location = new Point(wa.X + Math.Max(0, (wa.Width - ClientSize.Width) / 2), wa.Y + Math.Max(0, (wa.Height - ClientSize.Height) / 2));
         }
@@ -2195,7 +2237,9 @@ namespace Spv3Launcher
         bool navEditing; int navEditStart;   // a list / number is open for changing
         Color navOldBack, navOldFore, navOldBorder; int navOldBorderSize;
 
-        const int PadUp = 1, PadDown = 2, PadLeft = 4, PadRight = 8, PadA = 0x1000, PadB = 0x2000;
+        const int PadUp = 1, PadDown = 2, PadLeft = 4, PadRight = 8, PadA = 0x1000, PadB = 0x2000, PadScrollUp = 0x10000, PadScrollDown = 0x20000;
+        Form bigForm;                        // the open update window (its Tag = the button to highlight first)
+        Form NavForm() { return Form.ActiveForm ?? bigForm; }
 
         void StartPadNavigation()
         {
@@ -2224,17 +2268,20 @@ namespace Spv3Launcher
             int b = st.wButtons & (PadUp | PadDown | PadLeft | PadRight | PadA | PadB);
             if (st.sThumbLY > 16000) b |= PadUp; else if (st.sThumbLY < -16000) b |= PadDown;
             if (st.sThumbLX > 16000) b |= PadRight; else if (st.sThumbLX < -16000) b |= PadLeft;
-            int one = (b & PadA) != 0 ? PadA : (b & PadB) != 0 ? PadB : (b & PadUp) != 0 ? PadUp : (b & PadDown) != 0 ? PadDown : (b & PadLeft) != 0 ? PadLeft : (b & PadRight) != 0 ? PadRight : 0;
+            if (b == 0 && bigForm != null) b = st.sThumbRY > 16000 ? PadScrollUp : st.sThumbRY < -16000 ? PadScrollDown : 0;   // right stick: scroll the list
+            int one = (b & (PadScrollUp | PadScrollDown)) != 0 ? b : (b & PadA) != 0 ? PadA : (b & PadB) != 0 ? PadB : (b & PadUp) != 0 ? PadUp : (b & PadDown) != 0 ? PadDown : (b & PadLeft) != 0 ? PadLeft : (b & PadRight) != 0 ? PadRight : 0;
             if (one == 0) { padHeld = 0; return; }
             DateTime now = DateTime.Now;
             if (one == padHeld && now < padNext) return;
             bool repeat = one == padHeld;
-            padNext = now.AddMilliseconds(repeat ? 140 : 420); padHeld = one;
+            bool scrolling = one == PadScrollUp || one == PadScrollDown || (bigForm != null && (navCur is ListView || navCur is TextBox));
+            padNext = now.AddMilliseconds(repeat ? (scrolling ? 60 : 140) : 420); padHeld = one;
             if (repeat && (one == PadA || one == PadB)) { padNext = DateTime.MaxValue; return; }   // A / B don't repeat
             uint pid; GetWindowThreadProcessId(GetForegroundWindow(), out pid);
             if (pid != (uint)Process.GetCurrentProcess().Id) return;                              // another program has the screen
             if (Form.ActiveForm == null)
             {
+                if (one == PadScrollUp || one == PadScrollDown) return;
                 // a Windows message box: A = its highlighted button, B = close, left / right = the other button
                 SendKeys.SendWait(one == PadA ? "{ENTER}" : one == PadB ? "{ESC}" : one == PadLeft ? "{LEFT}" : one == PadRight ? "{RIGHT}" : one == PadUp ? "{UP}" : "{DOWN}");
                 return;
@@ -2253,7 +2300,7 @@ namespace Spv3Launcher
         }
         Control NavRoot()
         {
-            Form f = Form.ActiveForm;
+            Form f = NavForm();
             if (f != null && f != this) return f;
             foreach (KeyValuePair<string, Panel> kv in pages) if (kv.Value.Visible) return kv.Value;
             return this;
@@ -2262,7 +2309,8 @@ namespace Spv3Launcher
         bool NavUsable(Control c)
         {
             if (!c.Visible || !c.Enabled) return false;
-            if (c is Button || c is CheckBox || c is ComboBox || c is NumericUpDown) return true;
+            if (c is Button || c is CheckBox || c is ComboBox || c is NumericUpDown || c is ListView) return true;
+            if (c is TextBox) return c.Tag as string == "scroll";                                // text to read: up / down scroll it
             return c is Label && c.Cursor == Cursors.Hand;                                        // links
         }
         void NavCollect(Control parent, List<Control> into)
@@ -2278,11 +2326,16 @@ namespace Spv3Launcher
         {
             if (CreditsMenuInput(one)) return true;
             Control root = NavRoot();
-            if (navCur != null && (navCur.IsDisposed || !navCur.Visible || !IsInside(navCur, root))) NavReset();
+            if (one == PadScrollUp || one == PadScrollDown)
+            {
+                if (bigForm != null) foreach (Control c in bigForm.Controls) if (c is ListView) NavScroll(c, one == PadScrollUp);
+                return true;
+            }
+            if (navCur != null && (navCur.IsDisposed || !navCur.Visible || !navCur.Enabled || !IsInside(navCur, root))) NavReset();
             if (navEditing && navCur != null) { NavEdit(one); return true; }
             if (one == PadB)
             {
-                Form f = Form.ActiveForm;
+                Form f = NavForm();
                 if (f != null && f != this) { if (f.CancelButton != null) f.CancelButton.PerformClick(); else f.Close(); return true; }
                 if (!pages["Home"].Visible) { Show("Home"); return true; }
                 return false;
@@ -2293,12 +2346,13 @@ namespace Spv3Launcher
             {
                 // first press: highlight a sensible start (Play on the home page, else the top-left control)
                 Control start = null;
-                foreach (Control c in all) if (c.Text == "Play SPV3") start = c;
+                foreach (Control c in all) if (c.Text == "Play SPV3" || c == root.Tag) start = c;
                 if (start == null) { start = all[0]; foreach (Control c in all) { Rectangle a = NavRect(c), z = NavRect(start); if (a.Y + a.X / 4 < z.Y + z.X / 4) start = c; } }
                 NavMark(start);
                 return true;
             }
             if (one == PadA) { NavActivate(navCur); return true; }
+            if ((one == PadUp || one == PadDown) && NavScroll(navCur, one == PadUp)) return true;   // a list or text scrolls to its end first
             Rectangle cr = NavRect(navCur);
             Point c0 = new Point(cr.X + cr.Width / 2, cr.Y + cr.Height / 2);
             Control best = null; double bestScore = double.MaxValue;
@@ -2313,14 +2367,35 @@ namespace Spv3Launcher
                 double score = along + across * 2.5;
                 if (score < bestScore) { bestScore = score; best = c; }
             }
+            if (one == PadDown && navCur is ListView && best is Button && root.Tag is Button && all.Contains((Control)root.Tag)) best = (Control)root.Tag;   // from the list: the main button
             if (best != null) NavMark(best);
             return true;
+        }
+        [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr wnd, int msg, IntPtr w, IntPtr l);
+        // moves one row / two lines; false when it is already at that end (or isn't something that scrolls)
+        bool NavScroll(Control c, bool up)
+        {
+            ListView v = c as ListView; TextBox t = c as TextBox;
+            if (v != null)
+            {
+                int n = v.Items.Count, at = v.SelectedIndices.Count > 0 ? v.SelectedIndices[0] : -1, to = at < 0 ? 0 : at + (up ? -1 : 1);
+                if (to < 0 || to >= n) return false;
+                if (at >= 0) v.Items[at].Selected = false;
+                v.Items[to].Selected = true; v.Items[to].Focused = true; v.EnsureVisible(to);
+                return true;
+            }
+            if (t == null) return false;
+            int first = (int)SendMessage(t.Handle, 0xCE, IntPtr.Zero, IntPtr.Zero);                  // EM_GETFIRSTVISIBLELINE
+            SendMessage(t.Handle, 0xB6, IntPtr.Zero, (IntPtr)(up ? -2 : 2));                         // EM_LINESCROLL
+            return (int)SendMessage(t.Handle, 0xCE, IntPtr.Zero, IntPtr.Zero) != first;
         }
         static bool IsInside(Control c, Control root) { for (Control p = c; p != null; p = p.Parent) if (p == root) return true; return false; }
         void NavActivate(Control c)
         {
             if (c is Button) ((Button)c).PerformClick();
             else if (c is CheckBox) ((CheckBox)c).Checked = !((CheckBox)c).Checked;
+            else if (c is TextBox) { }
+            else if (c is ListView) typeof(ListView).GetMethod("OnDoubleClick", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(c, new object[] { EventArgs.Empty });
             else if (c is ComboBox) { ComboBox d = (ComboBox)c; navEditing = true; navEditStart = d.SelectedIndex; d.Focus(); d.DroppedDown = true; }
             else if (c is NumericUpDown) { NumericUpDown n = (NumericUpDown)c; navEditing = true; navEditStart = (int)n.Value; n.Focus(); n.BackColor = Accent; }
             else typeof(Control).GetMethod("OnClick", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(c, new object[] { EventArgs.Empty });
@@ -2343,7 +2418,7 @@ namespace Spv3Launcher
             }
             else navEditing = false;
         }
-        // the highlight: an orange frame on buttons, a light blue band behind tick boxes, lists and numbers, orange link text
+        // the highlight: an orange frame on buttons (dark on orange ones), a light blue band behind tick boxes, lists and numbers, orange link text
         void NavMark(Control c)
         {
             Control old = navCur;
@@ -2361,7 +2436,7 @@ namespace Spv3Launcher
             if (b != null)
             {
                 navOldBorder = b.FlatAppearance.BorderColor; navOldBorderSize = b.FlatAppearance.BorderSize;
-                b.FlatAppearance.BorderColor = Accent; b.FlatAppearance.BorderSize = 3;
+                bool orange = b.BackColor == Accent; b.FlatAppearance.BorderColor = orange ? PageInk : Accent; b.FlatAppearance.BorderSize = orange ? 5 : 4;   // orange buttons: a dark frame
             }
             else if (c is Label) { navOldFore = c.ForeColor; c.ForeColor = Accent; }
             else { navOldBack = c.BackColor; c.BackColor = Color.FromArgb(0xD6, 0xE6, 0xF5); }
@@ -2765,49 +2840,90 @@ namespace Spv3Launcher
             }
             catch { return ""; }
         }
+        // ---- the update windows (0.32): large text and buttons, everything reachable with a controller. On a small screen
+        // (Steam Deck) they fill it. D-pad / left stick move, up and down scroll the notes and the list, the right stick
+        // scrolls the list from anywhere, A presses, B goes back.
+        Form BigDialog(string caption, string heading)
+        {
+            Form f = new Form();
+            f.Text = caption; f.Icon = Icon; f.BackColor = PageColor; f.ForeColor = PageInk; f.Font = Font; f.MaximizeBox = false; f.MinimizeBox = false;
+            if (smallScreen.Width > 0) { f.FormBorderStyle = FormBorderStyle.None; f.StartPosition = FormStartPosition.Manual; f.Bounds = smallScreen; }
+            else { f.FormBorderStyle = FormBorderStyle.FixedDialog; f.StartPosition = FormStartPosition.CenterParent; f.ClientSize = new Size(1040, 720); }
+            L(f, heading, 30, 18, 20f, PageHead, true);
+            f.Shown += delegate
+            {
+                XINPUT_STATE st;
+                if (Checks.WineVersion() != null || ReadPad(out st)) { NavReset(); NavMark(f.Tag as Control); }
+            };
+            f.FormClosed += delegate { NavReset(); bigForm = null; };
+            bigForm = f;
+            return f;
+        }
+        Button BigButton(Form f, string text, int x, int w, bool main)
+        {
+            Button b = B(f, text, x, f.ClientSize.Height - 74, w, 52, false); b.Font = new Font(main ? "Segoe UI Semibold" : "Segoe UI", main ? 14f : 12f);
+            if (main) { b.BackColor = Accent; b.ForeColor = AccentInk; b.FlatAppearance.BorderColor = Accent; b.FlatAppearance.MouseOverBackColor = Color.FromArgb(0xF7, 0xB9, 0x5E); f.Tag = b; }
+            return b;
+        }
+        TextBox BigText(Form f, string text, int y, int h)
+        {
+            TextBox t = new TextBox(); t.Multiline = true; t.ReadOnly = true; t.WordWrap = true; t.ScrollBars = ScrollBars.Vertical; t.Tag = "scroll"; t.TabStop = false;
+            t.BackColor = Color.White; t.ForeColor = PageInk; t.BorderStyle = BorderStyle.FixedSingle; t.Font = new Font("Segoe UI", 12f);
+            t.SetBounds(30, y, f.ClientSize.Width - 60, h); t.Text = text.Replace("\r", "").Replace("\n", "\r\n"); f.Controls.Add(t); return t;
+        }
+        ListView BigList(Form f, int y, int h, string[] heads, int[] percent)
+        {
+            ListView v = new ListView(); v.SetBounds(30, y, f.ClientSize.Width - 60, h); v.View = View.Details; v.FullRowSelect = true; v.MultiSelect = false; v.HideSelection = false;
+            v.HeaderStyle = ColumnHeaderStyle.Nonclickable; v.Font = new Font("Segoe UI", 12f); v.BorderStyle = BorderStyle.FixedSingle; v.ShowItemToolTips = true;
+            ImageList tall = new ImageList(); tall.ImageSize = new Size(1, 30); v.SmallImageList = tall;     // taller rows
+            int room = f.ClientSize.Width - 60 - SystemInformation.VerticalScrollBarWidth - 4;
+            for (int i = 0; i < heads.Length; i++) v.Columns.Add(heads[i], room * percent[i] / 100, heads[i] == "Size" ? HorizontalAlignment.Right : HorizontalAlignment.Left);
+            f.Controls.Add(v); return v;
+        }
+        static string FolderText(string rel) { int i = rel.Replace('/', '\\').LastIndexOf('\\'); return i < 0 ? "SPV3 folder" : "SPV3 folder \\ " + rel.Replace('/', '\\').Substring(0, i); }
+        static string FromText(string u) { return u.IndexOf("mediafire", StringComparison.OrdinalIgnoreCase) >= 0 ? "MediaFire" : u.IndexOf("github", StringComparison.OrdinalIgnoreCase) >= 0 ? "GitHub" : "download page"; }
+
+        // install by hand
         void ShowUpdate()
         {
-            using (Form f = new Form())
+            bool auto = false;
+            using (Form f = BigDialog("SPV3.4 - Install update by hand", "Install by hand"))
             {
-                f.Text = "SPV3.4 - Update available"; f.Icon = Icon; f.ClientSize = new Size(640, 554);
-                f.FormBorderStyle = FormBorderStyle.FixedDialog; f.MaximizeBox = false; f.MinimizeBox = false;
-                f.StartPosition = FormStartPosition.CenterParent; f.BackColor = PageColor; f.ForeColor = PageInk; f.Font = Font;
-                L(f, "Updated SPV3 files are available", 24, 18, 14f, PageHead, true);
-                int y = 56;
-                if (updateNotes.Length > 0) { Para(f, updateNotes, 24, y, 592, 44, PageInk); y += 50; }
-                Para(f, "Manual install (or use \"Install Automatically\" at the bottom):\n1. Click \"Download\" to open the update page in your browser and download the files listed below.\n" +
-                        "2. Save each file into your SPV3 folder (\"Open SPV3 Folder\"), in the sub-folder shown (e.g. maps\\), replacing the old one. A .zip: unpack it into your SPV3 folder.\n" +
-                        "3. Close the game first. If you replace SPV3.4.exe, close this launcher too, then open it again.", 24, y, 592, 112, PageInk);
-                y += 118;
-                ListBox lb = new ListBox(); lb.SetBounds(24, y, 592, 170); lb.Font = RowFont; lb.BorderStyle = BorderStyle.FixedSingle;
+                int W = f.ClientSize.Width, H = f.ClientSize.Height;
+                Button toAuto = B(f, "Install it for me instead", W - 30 - 260, 18, 260, 44, false); toAuto.Font = new Font("Segoe UI Semibold", 12f);
+                toAuto.BackColor = Accent; toAuto.ForeColor = AccentInk; toAuto.FlatAppearance.BorderColor = Accent;
+                toAuto.Click += delegate { auto = true; f.Close(); };
+                BigText(f, "1. Close SPV3. Download each file below: choose it in the list and press Download, or press Enter / A on it.\n" +
+                           "2. A .zip: unpack it into your SPV3 folder. Any other file: save it in the folder shown, replacing the old one.\n" +
+                           "3. If SPV3.4.exe is replaced, close this launcher first, then open it again.\n" + (updateNotes.Length > 0 ? "\nWhat's new: " + updateNotes : ""), 76, 132);
+                ListView lv = BigList(f, 220, H - 220 - 92, new string[] { "File", "Size", "Goes in", "Download" }, new int[] { 34, 12, 26, 28 });
+                List<string> rows = new List<string>();
                 MethodInvoker fill = delegate
                 {
-                    lb.Items.Clear();
+                    lv.Items.Clear(); rows.Clear();
                     foreach (string o in outdated)
                     {
-                        string u = DownloadUrl(o);
-                        string from = u.IndexOf("mediafire", StringComparison.OrdinalIgnoreCase) >= 0 ? "MediaFire" : u.IndexOf("github", StringComparison.OrdinalIgnoreCase) >= 0 ? "GitHub" : "download page";
-                        int z = PackageOf(o);
-                        lb.Items.Add(o.Replace('/', '\\') + "   (" + (File.Exists(Path.Combine(app, o.Replace('/', '\\'))) ? "newer version" : "new file") + (z >= 0 ? ", in " + packages[z][0] : "") + ", from " + from + ")");
+                        int z = PackageOf(o); long sz = ReleaseSize(o);
+                        ListViewItem it = new ListViewItem(new string[] { Path.GetFileName(o.Replace('/', '\\')), sz > 0 ? SizeText(sz) : "", FolderText(o), FromText(DownloadUrl(o)) + (z >= 0 ? " (zip)" : "") });
+                        it.ToolTipText = z >= 0 ? "In " + packages[z][0] : o; lv.Items.Add(it); rows.Add(o);
                     }
+                    if (lv.Items.Count > 0) lv.Items[0].Selected = true;
                 };
                 fill();
-                f.Controls.Add(lb); y += 182;
-                tips.SetToolTip(lb, "Double-click a file to open its download page.");
-                lb.DoubleClick += delegate { if (lb.SelectedIndex >= 0 && lb.SelectedIndex < outdated.Count) Open(DownloadUrl(outdated[lb.SelectedIndex])); };
-                Button dl = B(f, "Download", 24, y, 140, 36, false); dl.BackColor = Selected; dl.ForeColor = Color.White; dl.FlatAppearance.BorderColor = Selected;
-                tips.SetToolTip(dl, "Opens the download page of every file in the list (GitHub for small files, MediaFire for big maps).");
-                dl.Click += delegate
+                MethodInvoker one = delegate { if (lv.SelectedIndices.Count > 0) Open(DownloadUrl(rows[lv.SelectedIndices[0]])); };
+                lv.DoubleClick += delegate { one(); };
+                lv.KeyDown += delegate (object o, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.Handled = true; one(); } };
+                Button dl = BigButton(f, "Download", 30, 170, true); dl.Click += delegate { one(); };
+                Button all = BigButton(f, "Download All", 212, 170, false);
+                all.Click += delegate
                 {
                     List<string> urls = new List<string>();
                     foreach (string o in outdated) { string u = DownloadUrl(o); if (!urls.Contains(u)) urls.Add(u); }
+                    if (urls.Count > 4 && MessageBox.Show(f, "This opens " + urls.Count + " pages in your browser, one for each download. Go on?", "SPV3.4", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
                     foreach (string u in urls) Open(u);
                 };
-                Button fold = B(f, "Open SPV3 Folder", 172, y, 170, 36, false); fold.Click += delegate { Open(app); };
-                Button again = B(f, "Check Again", 350, y, 130, 36, false);
-                Button auto = B(f, "Install Automatically...", 24, y + 44, 220, 32, false); auto.BackColor = Accent; auto.ForeColor = AccentInk; auto.FlatAppearance.BorderColor = Accent;
-                auto.Click += delegate { f.Close(); BeginInvoke((MethodInvoker)delegate { ShowAutoInstall(); }); };
-                again.Click += delegate
+                BigButton(f, "Open SPV3 Folder", 394, 190, false).Click += delegate { Open(app); };
+                BigButton(f, "Check Again", 596, 160, false).Click += delegate
                 {
                     Cursor = Cursors.WaitCursor; f.Cursor = Cursors.WaitCursor;
                     ShowOutdated(FindOutdated());
@@ -2815,9 +2931,10 @@ namespace Spv3Launcher
                     fill();
                     if (outdated.Count == 0) { MessageBox.Show(f, "All your SPV3 files are up to date.", "SPV3.4"); f.Close(); }
                 };
-                Button close = B(f, "Close", 616 - 110, y, 110, 36, false); close.DialogResult = DialogResult.Cancel; f.CancelButton = close;
+                Button close = BigButton(f, "Close", W - 30 - 150, 150, false); close.DialogResult = DialogResult.Cancel; f.CancelButton = close;
                 f.ShowDialog(this);
             }
+            if (auto) BeginInvoke((MethodInvoker)delegate { ShowAutoInstall(); });
         }
 
         // ---- Automatic install of the files news.json lists as updated
@@ -2915,56 +3032,67 @@ namespace Spv3Launcher
                 else if (!TrustedHost(url)) problem = "its link is not on GitHub or MediaFire";
                 plan.Add(new string[] { o, dest ?? "", url, problem });
             }
-            using (Form f = new Form())
+            bool byHand = false;
+            using (Form f = BigDialog("SPV3.4 - Install update", "Update SPV3"))
             {
-                f.Text = "SPV3.4 - Install update automatically"; f.Icon = Icon; f.ClientSize = new Size(900, 560);
-                f.FormBorderStyle = FormBorderStyle.FixedDialog; f.MaximizeBox = false; f.MinimizeBox = false;
-                f.StartPosition = FormStartPosition.CenterParent; f.BackColor = PageColor; f.ForeColor = PageInk; f.Font = Font;
-                L(f, "These files will be downloaded and installed", 24, 16, 14f, PageHead, true);
-                long total = 0; int ok = 0; List<int> zips = new List<int>();
+                int W = f.ClientSize.Width, H = f.ClientSize.Height;
+                long total = 0, unpacked = 0, replaced = 0, bigZip = 0; int ok = 0; List<int> zips = new List<int>();
                 foreach (string[] pl in plan) if (pl[3].Length == 0)
                     {
-                        ok++; int z = PackageOf(pl[0]);
-                        if (z < 0) total += ReleaseSize(pl[0]); else if (!zips.Contains(z)) { zips.Add(z); total += PackageSize(z); }
+                        ok++; int z = PackageOf(pl[0]); unpacked += ReleaseSize(pl[0]);
+                        try { if (File.Exists(pl[1])) replaced += new FileInfo(pl[1]).Length; } catch { }
+                        if (z < 0) total += ReleaseSize(pl[0]); else if (!zips.Contains(z)) { zips.Add(z); total += PackageSize(z); bigZip = Math.Max(bigZip, PackageSize(z)); }
                     }
-                Para(f, "Your SPV3 folder: " + app + "\n" + ok + (ok == 1 ? " file, " : " files, ") + SizeText(total) + " to download" + (zips.Count > 0 ? " (" + zips.Count + (zips.Count == 1 ? " zip" : " zips") + ", unpacked for you)" : "") + ". Each file is checked against its fingerprint before anything is replaced. " +
-                        "Files that get replaced are kept in " + Path.Combine(app, "_update_backup") + ", so nothing is lost.", 24, 52, 852, 60, PageInk);
-                ListView lv = new ListView(); lv.SetBounds(24, 118, 852, 300); lv.View = View.Details; lv.FullRowSelect = true; lv.GridLines = true;
-                lv.HeaderStyle = ColumnHeaderStyle.Nonclickable; lv.Font = new Font("Segoe UI", 9.5f);
-                lv.Columns.Add("File", 180); lv.Columns.Add("Size", 70, HorizontalAlignment.Right); lv.Columns.Add("From", 100);
-                lv.Columns.Add("Installs to", 390); lv.Columns.Add("Status", 108);
+                // room needed while it works: the unpacked files, the zip being unpacked, and the kept copies of replaced files
+                long need = unpacked + bigZip + replaced, free = -1;
+                try { free = new DriveInfo(Path.GetPathRoot(app)).AvailableFreeSpace; } catch { }
+                bool tight = free >= 0 && free < need;
+                Label sum = Para(f, ok + (ok == 1 ? " file, " : " files, ") + SizeText(total) + " to download. Needs about " + SizeText(need) + " free on the drive" + (free >= 0 ? " (" + SizeText(free) + " free now)" : "") + ".\n" +
+                        "Installs into " + app + ". Replaced files are kept in its _update_backup folder.", 32, 62, W - 64, 48, tight ? Warn : PageInk);
+                sum.Font = new Font("Segoe UI", 11.5f); sum.AutoEllipsis = true;
+                int ly = 118;
+                if (updateNotes.Length > 0) { BigText(f, updateNotes, ly, 112); ly += 124; }
+                ListView lv = BigList(f, ly, H - ly - 172, new string[] { "File", "Size", "Installs to", "Status" }, new int[] { 37, 13, 29, 21 });
                 foreach (string[] pl in plan)
                 {
-                    string from = pl[2].IndexOf("mediafire", StringComparison.OrdinalIgnoreCase) >= 0 ? "MediaFire" : pl[2].IndexOf("github", StringComparison.OrdinalIgnoreCase) >= 0 ? "GitHub" : "other";
-                    if (PackageOf(pl[0]) >= 0) from += " (zip)";
                     long sz = ReleaseSize(pl[0]);
-                    ListViewItem it = new ListViewItem(new string[] { Path.GetFileName(pl[0].Replace('/', '\\')), sz > 0 ? SizeText(sz) : "", from,
-                        pl[1].Length > 0 ? pl[1] : pl[0], pl[3].Length > 0 ? "manual only" : File.Exists(pl[1]) ? "replaces old" : "new file" });
-                    if (pl[3].Length > 0) { it.ForeColor = Warn; it.ToolTipText = pl[3]; }
+                    ListViewItem it = new ListViewItem(new string[] { Path.GetFileName(pl[0].Replace('/', '\\')), sz > 0 ? SizeText(sz) : "", FolderText(pl[0]),
+                        pl[3].Length > 0 ? "by hand only" : File.Exists(pl[1]) ? "replaces old" : "new file" });
+                    it.ToolTipText = pl[3].Length > 0 ? pl[3] : pl[1] + "\nfrom " + FromText(pl[2]) + (PackageOf(pl[0]) >= 0 ? " (zip)" : "");
+                    if (pl[3].Length > 0) it.ForeColor = Warn;
                     lv.Items.Add(it);
                 }
-                lv.ShowItemToolTips = true;
-                f.Controls.Add(lv);
-                Label status = L(f, ok < plan.Count ? (plan.Count - ok) + " file(s) can only be installed by hand (point at them for the reason)." : "Close SPV3 before installing. This can take a while for big maps.", 24, 426, 11f, PageMuted, false);
-                status.AutoSize = false; status.SetBounds(24, 426, 852, 44);
-                ProgressBar bar = new ProgressBar(); bar.SetBounds(24, 472, 852, 18); bar.Visible = false; f.Controls.Add(bar);
-                Button go = B(f, "Install " + ok + (ok == 1 ? " file" : " files"), 24, 504, 200, 36, false);
-                go.BackColor = Accent; go.ForeColor = AccentInk; go.FlatAppearance.BorderColor = Accent; go.Enabled = ok > 0;
-                Button fold = B(f, "Open SPV3 Folder", 232, 504, 170, 36, false); fold.Click += delegate { Open(app); };
-                Button close = B(f, "Cancel", 876 - 120, 504, 120, 36, false); close.DialogResult = DialogResult.Cancel; f.CancelButton = close;
-                bool busy = false, cancel = false, launcherReplaced = false;
-                f.FormClosing += delegate (object o, FormClosingEventArgs e) { if (busy) { cancel = true; e.Cancel = true; status.Text = "Stopping after the current file..."; } };
+                Label status = Para(f, tight ? "There may not be enough free space for this update." : ok < plan.Count ? (plan.Count - ok) + " file(s) can only be installed by hand." : "Close SPV3 before installing. Big maps can take a while.", 32, H - 164, W - 64, 46, tight ? Warn : PageMuted);
+                status.Font = new Font("Segoe UI", 12f); status.TextAlign = ContentAlignment.MiddleLeft; status.AutoEllipsis = true;
+                ProgressBar bar = new ProgressBar(); bar.SetBounds(30, H - 112, W - 60, 22); bar.Visible = false; f.Controls.Add(bar);
+                Button go = BigButton(f, "Install " + ok + (ok == 1 ? " file" : " files"), 30, 270, true); go.Enabled = ok > 0;
+                Button hand = BigButton(f, "Install by hand...", 312, 200, false); hand.Click += delegate { byHand = true; f.Close(); };
+                Button close = BigButton(f, "Not now", W - 30 - 180, 180, false); close.DialogResult = DialogResult.Cancel; f.CancelButton = close;
+                if (ok == 0) f.Tag = hand;
+                bool busy = false, cancel = false, installing = false, launcherReplaced = false;
+                f.FormClosing += delegate (object o, FormClosingEventArgs e)
+                {
+                    if (!busy) return;
+                    e.Cancel = true;
+                    if (cancel) return;
+                    if (installing) { status.Text = "Putting the files in place - this can't be stopped now."; return; }
+                    if (MessageBox.Show(f, "Stop the update? What has been downloaded so far is thrown away, and your SPV3 files stay as they are.", "SPV3.4", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+                    if (busy && !installing) { cancel = true; status.Text = "Stopping..."; }
+                };
                 go.Click += delegate
                 {
                     if (Process.GetProcessesByName("haloce").Length > 0) { MessageBox.Show(f, "Close SPV3 first: files the game is using can't be replaced.", "SPV3.4"); return; }
-                    busy = true; go.Enabled = false; close.Text = "Stop"; bar.Visible = true; bar.Maximum = 1000;
+                    if (tight && MessageBox.Show(f, "This update needs about " + SizeText(need) + " free, and the drive has " + SizeText(free) + ". Try anyway?", "SPV3.4", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+                    bool marked = navCur == go; if (marked) NavReset();
+                    busy = true; go.Enabled = false; hand.Visible = false; close.Text = "Stop"; bar.Visible = true; bar.Maximum = 1000; f.Tag = lv; status.ForeColor = PageInk;
+                    if (marked) NavMark(lv);                                                    // not on Stop: a second press of A must not stop it
                     System.Threading.Thread t = new System.Threading.Thread(delegate ()
                     {
                         string stamp = DateTime.Now.ToString("yyyy-MM-dd HHmm");
                         string tmp = Path.Combine(app, "_update_tmp"), backup = Path.Combine(Path.Combine(app, "_update_backup"), stamp);
                         List<string> log = new List<string>(); List<int> ready = new List<int>();
                         Action<string, int> show = delegate (string text, int pv) { try { f.BeginInvoke((MethodInvoker)delegate { status.Text = text; if (pv >= 0) bar.Value = Math.Min(1000, pv); }); } catch { } };
-                        Action<int, string> mark = delegate (int i, string text) { try { f.BeginInvoke((MethodInvoker)delegate { lv.Items[i].SubItems[4].Text = text; lv.EnsureVisible(i); }); } catch { } };
+                        Action<int, string> mark = delegate (int i, string text) { try { f.BeginInvoke((MethodInvoker)delegate { lv.Items[i].SubItems[3].Text = text; lv.EnsureVisible(i); }); } catch { } };
                         long done = 0;
                         // the bar counts every stage: downloading, unpacking files out of zips, and installing (backing up
                         // the old file and moving the new one in); each counts by size
@@ -3074,6 +3202,7 @@ namespace Spv3Launcher
                         }
                         // 2. install what checked out (nothing is replaced if the player stopped it)
                         int installed = 0;
+                        installing = true;
                         if (!cancel)
                             foreach (int i in ready)
                             {
@@ -3113,17 +3242,18 @@ namespace Spv3Launcher
                         {
                             f.BeginInvoke((MethodInvoker)delegate
                             {
-                                busy = false; bar.Value = 1000; close.Text = "Close";
+                                busy = false; bar.Value = 1000; close.Text = "Close"; Button next = close;
                                 ShowOutdated(still);
-                                status.Text = cancel ? "Stopped. Nothing was replaced." :
+                                status.Text = cancel && installed == 0 ? "Stopped. Nothing was replaced." :
                                     installed + (installed == 1 ? " file installed. " : " files installed. ") + (failed > 0 ? failed + " failed (see profile\\update_log.txt). " : "") +
-                                    (launcherReplaced ? "The launcher was updated: click Restart Launcher." : still.Count == 0 ? "SPV3 is up to date." : still.Count + " file(s) still need updating.");
-                                status.ForeColor = failed > 0 ? Warn : Good;
+                                    (launcherReplaced ? "The launcher was updated: press Restart Launcher." : still.Count == 0 ? "SPV3 is up to date." : still.Count + " file(s) still need updating.");
+                                status.ForeColor = failed > 0 ? Warn : Color.FromArgb(0x1E, 0x7B, 0x47);
                                 if (launcherReplaced)
                                 {
-                                    Button rs = B(f, "Restart Launcher", 410, 504, 170, 36, false); rs.BackColor = Accent; rs.ForeColor = AccentInk;
+                                    go.Visible = false; Button rs = BigButton(f, "Restart Launcher", 30, 270, true); next = rs;
                                     rs.Click += delegate { try { Process.Start(Application.ExecutablePath); } catch { } f.Close(); Close(); };
                                 }
+                                f.Tag = next; if (navCur != null) { NavReset(); NavMark(next); }
                             });
                         }
                         catch { }
@@ -3132,6 +3262,7 @@ namespace Spv3Launcher
                 };
                 f.ShowDialog(this);
             }
+            if (byHand) BeginInvoke((MethodInvoker)delegate { ShowUpdate(); });
         }
 
         // ---- Community
