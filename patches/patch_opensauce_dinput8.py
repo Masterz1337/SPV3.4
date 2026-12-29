@@ -13,11 +13,16 @@ Changes (see PATCHES.md for the reasons):
      $(WorkingDirectory) (the game folder), so OpenSauce needs no installer.
   3. OpenSauce settings menu key F7 (0x07) -> numpad * (0x59), main menu and in game.
   4. The "OpenSauce" bar along the bottom of the main menu is not loaded.
+  5. OpenSauce's two web addresses (os.halomods.com: update check, map download server list) are blanked and
+     the two requests that used them are never sent.
 """
 import hashlib, sys
 
 STOCK_SHA256 = "437d1aa11fd8a82da1d49339c7c9b750ef81fba01e219954cdc882a91c593761"
-RESULT_SHA256 = "7a4f5eaf4eaa4cce733a45ec0422e3c21a8ffcfa21b8b19ebfb80479ba1d4ce7"
+RESULT_SHA256 = "c5ffbbfca526fd81afbe472e667dfe42896595f2d5bb61caf3ea752d9323e06c"
+
+URL_UPDATE = b"http://os.halomods.com/Halo1/CE/Halo1_CE_Version.xml"
+URL_MAPS = b"http://os.halomods.com/Halo1/CE/MapDownload/Halo1_CE_MapDownloadMasterServers.xml"
 
 PATCHES = [
     # 1. shader MD5s (inside the embedded XML file list at 0x100008)
@@ -33,6 +38,13 @@ PATCHES = [
     (0x34B85, b"\x6A\x07\x6A\x4F", b"\x6A\x59\x6A\x4F"),  # in-game settings screen
     # 4. bottom bar: its two "push 2" (load / show) -> "push 0"
     (0x348DE, b"\x6A\x02\x89\x4A\x04\x6A\x02", b"\x6A\x00\x89\x4A\x04\x6A\x00"),
+    # 5. no contact with os.halomods.com
+    (0x08130, b"\x6A\x34", b"\x6A\x00"),                                            # update address: length 52 -> 0
+    (0xD4690, URL_UPDATE, bytes(len(URL_UPDATE))),                                  # update address: blanked
+    (0xD4948, URL_MAPS, bytes(len(URL_MAPS))),                                      # map server list address: blanked
+    (0x60226, b"\x0F\x84\x89\x00\x00\x00", b"\x90\xE9\x89\x00\x00\x00"),              # update check: always take "no address" (an old
+                                                                                    # address can be saved in OS_Settings.User.xml)
+    (0x673EF, b"\x0F\x45\xCA", b"\x8B\xCA\x90"),                                      # map server list: address always empty
 ]
 
 

@@ -15,6 +15,21 @@ using Microsoft.Win32;
 
 namespace Spv3Launcher
 {
+    // Takes the Windows user name out of folder paths before a report or log is written, so a tester can post it publicly:
+    // C:\Users\Bob\Games -> C:\Users\<user>\Games (also /home/bob on Linux, and a folder elsewhere named after the user).
+    static class Privacy
+    {
+        public static string Clean(string text) { return Clean(text, Environment.UserName); }
+        public static string Clean(string text, string user)
+        {
+            if (string.IsNullOrEmpty(text)) return text;
+            text = Regex.Replace(text, @"([\\/](?:Users|Documents and Settings|home)[\\/]+)(?!Public[\\/])[^\\/:*?""<>|\r\n]+", "$1<user>", RegexOptions.IgnoreCase);
+            if (!string.IsNullOrEmpty(user) && user.Length > 1)
+                text = Regex.Replace(text, @"(?<=[\\/])" + Regex.Escape(user) + @"(?=[\\/""\r\n]|$)", "<user>", RegexOptions.IgnoreCase);
+            return text;
+        }
+    }
+
     static class Program
     {
         [STAThread]
@@ -1448,7 +1463,7 @@ namespace Spv3Launcher
         static readonly Font RowFont = new Font("Segoe UI", 10f);
         static readonly Color Line = Color.FromArgb(0x33, 0x41, 0x4A), Ink = Color.FromArgb(0xE6, 0xEA, 0xEC), Muted = Color.FromArgb(0x9A, 0xA6, 0xAD);
         static readonly Color Accent = Color.FromArgb(0xF2, 0xA3, 0x3A), AccentInk = Color.FromArgb(0x1A, 0x12, 0x06), Good = Color.FromArgb(0x5B, 0xC4, 0x89), Bad = Color.FromArgb(0xE8, 0x7C, 0x6A);
-        const string Version = "0.32 test build";
+        const string Version = "0.33 test build";
 
         readonly string app = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
         readonly Settings set;
@@ -3233,7 +3248,7 @@ namespace Spv3Launcher
                         try
                         {
                             Directory.CreateDirectory(ProfileDir);
-                            File.AppendAllText(Path.Combine(ProfileDir, "update_log.txt"), "---- " + stamp + "\r\n" + string.Join("\r\n", log.ToArray()) + "\r\n");
+                            File.AppendAllText(Path.Combine(ProfileDir, "update_log.txt"), "---- " + stamp + "\r\n" + Privacy.Clean(string.Join("\r\n", log.ToArray())) + "\r\n");
                         }
                         catch { }
                         List<string> still = FindOutdated();
@@ -3595,7 +3610,7 @@ namespace Spv3Launcher
             string ini = Path.Combine(app, "spv3_launcher.ini");
             if (File.Exists(ini)) r.AppendLine(File.ReadAllText(ini));
             string outPath = Path.Combine(app, "SPV3_test_report.txt");
-            File.WriteAllText(outPath, r.ToString());
+            File.WriteAllText(outPath, Privacy.Clean(r.ToString()));
             return outPath;
         }
     }

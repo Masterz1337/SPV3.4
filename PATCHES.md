@@ -29,7 +29,7 @@ Script: `patches/patch_haloce_gpu.py`
 | | SHA-256 |
 |---|---|
 | OpenSauce `dinput8.dll` as installed for SPV3.3 (1,113,088 bytes) | `437d1aa11fd8a82da1d49339c7c9b750ef81fba01e219954cdc882a91c593761` |
-| SPV3.4 `dinput8.dll` (same size) | `7a4f5eaf4eaa4cce733a45ec0422e3c21a8ffcfa21b8b19ebfb80479ba1d4ce7` |
+| SPV3.4 `dinput8.dll` (same size) | `c5ffbbfca526fd81afbe472e667dfe42896595f2d5bb61caf3ea752d9323e06c` |
 
 Script: `patches/patch_opensauce_dinput8.py`. Every change replaces bytes with the same number of bytes;
 the file size does not change.
@@ -40,6 +40,9 @@ the file size does not change.
 | 0x1002BD, 0x100360, 0x100402 | Where OpenSauce looks for `pp_shaders.shd`, `gbuffer_shaders.shd` and `OpenSauceUI.pak`. The stock DLL looks in `C:\ProgramData\Kornner Studios\Halo CE\`, which is why OpenSauce needed an installer. SPV3.4 keeps them in the game folder. | `\t\t\t<Path>$(CommonAppData)` | `<Path>$(WorkingDirectory)` |
 | 0x34786, 0x34B86 | OpenSauce settings menu key (main menu / in game): F7 conflicted with SPV3 controls. | `07` (F7) | `59` (numpad \*) |
 | 0x348DF, 0x348E4 | The "OpenSauce" bar along the bottom of the main menu: not loaded / not shown. | `02` | `00` |
+| 0xD4690, 0xD4948 | OpenSauce's two web addresses at `os.halomods.com` (update check, list of map download servers). | the addresses | zeros |
+| 0x08130 | Length of the update address. | `6A 34` | `6A 00` |
+| 0x60226, 0x673EF | The two requests that used those addresses always take OpenSauce's own "no address" path, so nothing is sent even if an old address is saved in `OS_Settings.User.xml`. | `0F 84 89 00 00 00`, `0F 45 CA` | `90 E9 89 00 00 00`, `8B CA 90` |
 
 OpenSauce's source code is public (GPLv3): <https://github.com/yumiris/OpenSauce>. The three data files
 SPV3.4 keeps in the game folder come unchanged from that repository
