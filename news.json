@@ -4,7 +4,7 @@
   "message_link": "https://www.mediafire.com/file_premium/z8j2wl98yufcasb/SPV3.4_2026-12-13.zip/file",
   "latest_launcher": "0.32",
   "update_page": "https://github.com/Masterz1337/SPV3.4/releases/latest",
-  "update_notes": "Dec 28, third update: new SPV3 for MCC files - screen effects (helmet overlay, VISR, terminals) now included for A10, B30 Evolved, D40, the Lumoria maps and the rest of the firefight maps, and the light squares behind the ammo and grenade numbers are fixed. Close MCC, then press Install on the Install to MCC page again to get it. Dec 28, second update: new SPV3 for MCC files (wrapper v0.10.44) with a fix for MCC closing while an SPV3 map loads. Close MCC, then press Install on the Install to MCC page again to get it. Dec 28: launcher 0.32 - a bigger update window that works with a controller (Steam Deck), and a warning if the launcher is started from inside the zip. New SPV3 for MCC files - MCC's SPV3 menu now lists SPV3 Campaign, SPV3 Lumoria and SPV3 Firefight. If you play SPV3 in MCC: close MCC, update the launcher, then press Install on the Install to MCC page again. Dec 24 map update (about 4.5 GB in 35 map zips; the launcher only downloads what you don't have): all campaign maps and the main menu are rebuilt - terminal text no longer runs off the right side of the screen, and A30 has its latest script changes. The firefight maps are rebuilt with a second player start, for co-op testing in MCC. Also fixes a mistake in the last update that could offer an older SPV3.4 Extras DLL. If you installed an update on Dec 23 or 24, install this one too, so you have the Continue / mission resume fix (Extras v0.47). From earlier today: launcher 0.31 with one-button Install to MCC (subscribe to the three Workshop items on that page once, and start MCC with anti-cheat disabled).",
+  "update_notes": "Dec 28, fourth update: the Xbox-style normal maps are back on level surfaces - walls, floors and rock have their original bump mapping, reflections and shine again. Close Halo before installing. Dec 28, third update: new SPV3 for MCC files - screen effects (helmet overlay, VISR, terminals) now included for A10, B30 Evolved, D40, the Lumoria maps and the rest of the firefight maps, and the light squares behind the ammo and grenade numbers are fixed. Close MCC, then press Install on the Install to MCC page again to get it. Dec 28, second update: new SPV3 for MCC files (wrapper v0.10.44) with a fix for MCC closing while an SPV3 map loads. Close MCC, then press Install on the Install to MCC page again to get it. Dec 28: launcher 0.32 - a bigger update window that works with a controller (Steam Deck), and a warning if the launcher is started from inside the zip. New SPV3 for MCC files - MCC's SPV3 menu now lists SPV3 Campaign, SPV3 Lumoria and SPV3 Firefight. If you play SPV3 in MCC: close MCC, update the launcher, then press Install on the Install to MCC page again. Dec 24 map update (about 4.5 GB in 35 map zips; the launcher only downloads what you don't have): all campaign maps and the main menu are rebuilt - terminal text no longer runs off the right side of the screen, and A30 has its latest script changes. The firefight maps are rebuilt with a second player start, for co-op testing in MCC. Also fixes a mistake in the last update that could offer an older SPV3.4 Extras DLL. If you installed an update on Dec 23 or 24, install this one too, so you have the Continue / mission resume fix (Extras v0.47). From earlier today: launcher 0.31 with one-button Install to MCC (subscribe to the three Workshop items on that page once, and start MCC with anti-cheat disabled).",
   "files": [
     {
       "path": "spv33.xml",
@@ -87,11 +87,6 @@
           "path": "dbghelp.dll",
           "sha256": "9a26ffaffb26fa6549c6da75f76238a903ca723f9dad356fba8d91067fe312fd",
           "size": 1080656
-        },
-        {
-          "path": "dinput8.dll",
-          "sha256": "726f2beca3ca926cb5cfc630005062431594ffbd34064f71038aff618a1203de",
-          "size": 1113088
         },
         {
           "path": "doom.bin",
@@ -574,21 +569,6 @@
           "size": 80977
         },
         {
-          "path": "shaders/EffectCollection_ps_2_0.enc",
-          "sha256": "f885b88fb2ba1408a83586e4064e475252ee5c1d1aa6313c32b117eb45e48b7a",
-          "size": 106405
-        },
-        {
-          "path": "shaders/EffectCollection_ps_2_a.enc",
-          "sha256": "3c9a22f3f7f88cac0b6e1319d508a296be91035aaddd6f6ceba3d34140e0349d",
-          "size": 3526867
-        },
-        {
-          "path": "shaders/EffectCollection_ps_2_b.enc",
-          "sha256": "21dc0673d855580aadbd35df2ec335069e56306abf10cededc9432266a852cf6",
-          "size": 3560147
-        },
-        {
           "path": "shaders/gbuffer_shaders.shd",
           "sha256": "babba62bb48b8c521c6cdf4bb9dd70e6466f1d96939c021c0c5cf6d1a843ebe6",
           "size": 40588
@@ -658,6 +638,34 @@
           "path": "controls/spv3_physics.dll",
           "sha256": "98ec52433cf1dbcd70888d952618720441c770105c0e8c1bf0d416ef400ae298",
           "size": 1039360
+        }
+      ]
+    },
+    {
+      "name": "SPV3.4_shaders_2026-12-28.zip",
+      "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updates/2026-12-28/SPV3.4_shaders_2026-12-28.zip",
+      "sha256": "e623047cf7ab9ef85c502fbff8796bc49be931a2a4af745ab0da0fb08de9a416",
+      "size": 2584284,
+      "files": [
+        {
+          "path": "dinput8.dll",
+          "sha256": "7aaf3fca73c274a66d71af1c69531ea2b110212e4b48034a073d166115df0c37",
+          "size": 1113088
+        },
+        {
+          "path": "shaders/EffectCollection_ps_2_0.enc",
+          "sha256": "7573434c6d36216638187423534272d4831807807b923f9d27b6ca45634d5b6a",
+          "size": 111053
+        },
+        {
+          "path": "shaders/EffectCollection_ps_2_a.enc",
+          "sha256": "2c8bbf8b6f18495e8aee75770e3969e51b110822d99e60260e8316edd1753d42",
+          "size": 3528963
+        },
+        {
+          "path": "shaders/EffectCollection_ps_2_b.enc",
+          "sha256": "f02d569c1dcdc6b24f042d55625a7a50169939be9be7e85a3c8bd45640b76d5b",
+          "size": 3561911
         }
       ]
     },
