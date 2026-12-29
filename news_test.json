@@ -4,7 +4,7 @@
   "message_link": "https://www.mediafire.com/file_premium/z8j2wl98yufcasb/SPV3.4_2026-12-13.zip/file",
   "latest_launcher": "0.32",
   "update_page": "https://github.com/Masterz1337/SPV3.4/releases/latest",
-  "update_notes": "Dec 28, fourth update: the Xbox-style normal maps are back on level surfaces - walls, floors and rock have their original bump mapping, reflections and shine again. Close Halo before installing. Dec 28, third update: new SPV3 for MCC files - screen effects (helmet overlay, VISR, terminals) now included for A10, B30 Evolved, D40, the Lumoria maps and the rest of the firefight maps, and the light squares behind the ammo and grenade numbers are fixed. Close MCC, then press Install on the Install to MCC page again to get it. Dec 28, second update: new SPV3 for MCC files (wrapper v0.10.44) with a fix for MCC closing while an SPV3 map loads. Close MCC, then press Install on the Install to MCC page again to get it. Dec 28: launcher 0.32 - a bigger update window that works with a controller (Steam Deck), and a warning if the launcher is started from inside the zip. New SPV3 for MCC files - MCC's SPV3 menu now lists SPV3 Campaign, SPV3 Lumoria and SPV3 Firefight. If you play SPV3 in MCC: close MCC, update the launcher, then press Install on the Install to MCC page again. Dec 24 map update (about 4.5 GB in 35 map zips; the launcher only downloads what you don't have): all campaign maps and the main menu are rebuilt - terminal text no longer runs off the right side of the screen, and A30 has its latest script changes. The firefight maps are rebuilt with a second player start, for co-op testing in MCC. Also fixes a mistake in the last update that could offer an older SPV3.4 Extras DLL. If you installed an update on Dec 23 or 24, install this one too, so you have the Continue / mission resume fix (Extras v0.47). From earlier today: launcher 0.31 with one-button Install to MCC (subscribe to the three Workshop items on that page once, and start MCC with anti-cheat disabled).",
+  "update_notes": "Dec 28, fifth update: The Maw (D40) map with a fix for the Longsword crash. Dec 28, fourth update: the Xbox-style normal maps are back on level surfaces - walls, floors and rock have their original bump mapping, reflections and shine again. Close Halo before installing. Dec 28, third update: new SPV3 for MCC files - screen effects (helmet overlay, VISR, terminals) now included for A10, B30 Evolved, D40, the Lumoria maps and the rest of the firefight maps, and the light squares behind the ammo and grenade numbers are fixed. Close MCC, then press Install on the Install to MCC page again to get it. Dec 28, second update: new SPV3 for MCC files (wrapper v0.10.44) with a fix for MCC closing while an SPV3 map loads. Close MCC, then press Install on the Install to MCC page again to get it. Dec 28: launcher 0.32 - a bigger update window that works with a controller (Steam Deck), and a warning if the launcher is started from inside the zip. New SPV3 for MCC files - MCC's SPV3 menu now lists SPV3 Campaign, SPV3 Lumoria and SPV3 Firefight. If you play SPV3 in MCC: close MCC, update the launcher, then press Install on the Install to MCC page again. Dec 24 map update (about 4.5 GB in 35 map zips; the launcher only downloads what you don't have): all campaign maps and the main menu are rebuilt - terminal text no longer runs off the right side of the screen, and A30 has its latest script changes. The firefight maps are rebuilt with a second player start, for co-op testing in MCC. Also fixes a mistake in the last update that could offer an older SPV3.4 Extras DLL. If you installed an update on Dec 23 or 24, install this one too, so you have the Continue / mission resume fix (Extras v0.47). From earlier today: launcher 0.31 with one-button Install to MCC (subscribe to the three Workshop items on that page once, and start MCC with anti-cheat disabled).",
   "files": [
     {
       "path": "spv33.xml",
@@ -839,15 +839,15 @@
       ]
     },
     {
-      "name": "SPV3.4_map_spv3d40_2026-12-24.zip",
-      "url": "https://www.mediafire.com/file_premium/q82vygsqto1n5o4/SPV3.4_map_spv3d40_2026-12-24.zip/file",
-      "sha256": "849b7d7162b0611b3f16cfde570303016855fab71ea2bdae4fae0ebcc90604cd",
-      "size": 218504663,
+      "name": "SPV3.4_map_spv3d40_2026-12-26.zip",
+      "url": "https://www.mediafire.com/file_premium/vk2nrhnum4lmk7c/SPV3.4_map_spv3d40_2026-12-26.zip/file",
+      "sha256": "ed786486aaae694793ea7463ecc9c2974bd3ed387299c1c00903b37041e6bbfc",
+      "size": 218504530,
       "files": [
         {
           "path": "maps/spv3d40.yelo",
-          "sha256": "a296d1bde4bc2d6b1aacf0a61e1f7bb04db40beb0c751fd720ed6b1a8e92b41d",
-          "size": 541546007
+          "sha256": "2e328f76290015cb5ecac69e06119b41b1cc658822141f0448aaf44c3df860e0",
+          "size": 541545853
         }
       ]
     },
