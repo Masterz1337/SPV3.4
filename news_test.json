@@ -2,9 +2,9 @@
   "_about": "TEST CHANNEL, currently a copy of news.json: launchers with news_channel=test in spv3_launcher.ini read this file and get the same news and updates as everyone else.",
   "message": "Dec 24 update: every campaign map and the firefight maps are rebuilt. See the UPDATES bar below. New install? Click here for the full download first.",
   "message_link": "https://www.mediafire.com/file_premium/z8j2wl98yufcasb/SPV3.4_2026-12-13.zip/file",
-  "latest_launcher": "0.32",
+  "latest_launcher": "0.33",
   "update_page": "https://github.com/Masterz1337/SPV3.4/releases/latest",
-  "update_notes": "Dec 29 update: Truth and Reconciliation (A50) and Two Betrayals (C40). A50 has a fix for the hangar getting stuck: if 3 or fewer enemies are left on the ground floor, the next wave comes after 90 seconds, and the hunters can no longer block the exit. Start A50 fresh, not from an old checkpoint. Dec 28, fifth update: Xbox-accurate water, glass, plasma and shadow shaders, on top of the level surface normal maps from the fourth update (this one includes both). The OpenSauce settings menu now opens with numpad * instead of F7, and the OpenSauce bar on the main menu is hidden. Close Halo before installing. Dec 28, fifth update: The Maw (D40) map with a fix for the Longsword crash. Dec 28, fourth update: the Xbox-style normal maps are back on level surfaces - walls, floors and rock have their original bump mapping, reflections and shine again. Close Halo before installing. Dec 28, third update: new SPV3 for MCC files - screen effects (helmet overlay, VISR, terminals) now included for A10, B30 Evolved, D40, the Lumoria maps and the rest of the firefight maps, and the light squares behind the ammo and grenade numbers are fixed. Close MCC, then press Install on the Install to MCC page again to get it. Dec 28, second update: new SPV3 for MCC files (wrapper v0.10.44) with a fix for MCC closing while an SPV3 map loads. Close MCC, then press Install on the Install to MCC page again to get it. Dec 28: launcher 0.32 - a bigger update window that works with a controller (Steam Deck), and a warning if the launcher is started from inside the zip. New SPV3 for MCC files - MCC's SPV3 menu now lists SPV3 Campaign, SPV3 Lumoria and SPV3 Firefight. If you play SPV3 in MCC: close MCC, update the launcher, then press Install on the Install to MCC page again. Dec 24 map update (about 4.5 GB in 35 map zips; the launcher only downloads what you don't have): all campaign maps and the main menu are rebuilt - terminal text no longer runs off the right side of the screen, and A30 has its latest script changes. The firefight maps are rebuilt with a second player start, for co-op testing in MCC. Also fixes a mistake in the last update that could offer an older SPV3.4 Extras DLL. If you installed an update on Dec 23 or 24, install this one too, so you have the Continue / mission resume fix (Extras v0.47). From earlier today: launcher 0.31 with one-button Install to MCC (subscribe to the three Workshop items on that page once, and start MCC with anti-cheat disabled).",
+  "update_notes": "Dec 29, fifth update: launcher 0.33 - the test report and update log no longer show your Windows user name. OpenSauce no longer contacts its old website for updates or map downloads. Close Halo before installing. Dec 29, fourth update: SPV3 for MCC wrapper v0.10.53 - fixes for a physics crash (seen on C40 around plasma grenades) and for frost, snow and other screen effects being drawn on top of the HUD and subtitles. If frost still covers the HUD, please send halo1\\spv3mcc\\spv3mcc.log. Close MCC, then press Install on the Install to MCC page again to get it. Dec 29, third update: SPV3 for MCC wrapper v0.10.51 - when you board a Wraith, Ghost or Shadow the enemy driver is now killed instead of getting out alive. Please check this on each vehicle and from each side. Close MCC, then press Install on the Install to MCC page again to get it. Dec 29, second update: new SPV3 for MCC files (wrapper v0.10.48) for testing - vehicle boarding. Walk up to a Ghost, Wraith (from the front) or Shadow with an enemy driving it and use the boarding prompt. This is a first test build, so please report what happens; the log is halo1\\spv3mcc\\spv3mcc.log in the MCC folder. Close MCC, then press Install on the Install to MCC page again to get it. Dec 29 update: Truth and Reconciliation (A50) and Two Betrayals (C40). A50 has a fix for the hangar getting stuck: if 3 or fewer enemies are left on the ground floor, the next wave comes after 90 seconds, and the hunters can no longer block the exit. Start A50 fresh, not from an old checkpoint. Dec 28, fifth update: Xbox-accurate water, glass, plasma and shadow shaders, on top of the level surface normal maps from the fourth update (this one includes both). The OpenSauce settings menu now opens with numpad * instead of F7, and the OpenSauce bar on the main menu is hidden. Close Halo before installing. Dec 28, fifth update: The Maw (D40) map with a fix for the Longsword crash. Dec 28, fourth update: the Xbox-style normal maps are back on level surfaces - walls, floors and rock have their original bump mapping, reflections and shine again. Close Halo before installing. Dec 28, third update: new SPV3 for MCC files - screen effects (helmet overlay, VISR, terminals) now included for A10, B30 Evolved, D40, the Lumoria maps and the rest of the firefight maps, and the light squares behind the ammo and grenade numbers are fixed. Close MCC, then press Install on the Install to MCC page again to get it. Dec 28, second update: new SPV3 for MCC files (wrapper v0.10.44) with a fix for MCC closing while an SPV3 map loads. Close MCC, then press Install on the Install to MCC page again to get it. Dec 28: launcher 0.32 - a bigger update window that works with a controller (Steam Deck), and a warning if the launcher is started from inside the zip. New SPV3 for MCC files - MCC's SPV3 menu now lists SPV3 Campaign, SPV3 Lumoria and SPV3 Firefight. If you play SPV3 in MCC: close MCC, update the launcher, then press Install on the Install to MCC page again. Dec 24 map update (about 4.5 GB in 35 map zips; the launcher only downloads what you don't have): all campaign maps and the main menu are rebuilt - terminal text no longer runs off the right side of the screen, and A30 has its latest script changes. The firefight maps are rebuilt with a second player start, for co-op testing in MCC. Also fixes a mistake in the last update that could offer an older SPV3.4 Extras DLL. If you installed an update on Dec 23 or 24, install this one too, so you have the Continue / mission resume fix (Extras v0.47). From earlier today: launcher 0.31 with one-button Install to MCC (subscribe to the three Workshop items on that page once, and start MCC with anti-cheat disabled).",
   "files": [
     {
       "path": "spv33.xml",
@@ -619,15 +619,15 @@
       ]
     },
     {
-      "name": "SPV3.4_programs_2026-12-28.zip",
-      "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updates/2026-12-28/SPV3.4_programs_2026-12-28.zip",
-      "sha256": "e5d756b0112f8dd31d833bdd8d2a34c542e6c08a6342d91f89bc7f3a10d8344d",
-      "size": 1023128,
+      "name": "SPV3.4_programs_2026-12-29.zip",
+      "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updates/2026-12-29/SPV3.4_programs_2026-12-29.zip",
+      "sha256": "77f73b209009cabe4cf70bb3f06b2d82e580bc145d4419fa2ceb2a2ce891b084",
+      "size": 1039867,
       "files": [
         {
           "path": "SPV3.4.exe",
-          "sha256": "290279fe270c2c6a19af53a99bc9905ad7b48779aa36285dc3d007c4975787aa",
-          "size": 1217536
+          "sha256": "eba26866e63f9551be07b70468aa67681693d0f3ece7f5d394f3a4e8effd5c73",
+          "size": 1218048
         },
         {
           "path": "controls/spv3.4_extras.dll",
@@ -642,14 +642,14 @@
       ]
     },
     {
-      "name": "SPV3.4_shaders_2026-12-28_2.zip",
-      "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updates/2026-12-28/SPV3.4_shaders_2026-12-28_2.zip",
-      "sha256": "e8d0f15de5cf337d532be1e104a7fa07c84d9a043597547cbb2670a1aa7fbaeb",
-      "size": 2585123,
+      "name": "SPV3.4_shaders_2026-12-29.zip",
+      "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updates/2026-12-29/SPV3.4_shaders_2026-12-29.zip",
+      "sha256": "aee5b75091ead8e95b8e53ea04498da9898b0d8c484f5949145e20fcb8949ac0",
+      "size": 2585087,
       "files": [
         {
           "path": "dinput8.dll",
-          "sha256": "7a4f5eaf4eaa4cce733a45ec0422e3c21a8ffcfa21b8b19ebfb80479ba1d4ce7",
+          "sha256": "c5ffbbfca526fd81afbe472e667dfe42896595f2d5bb61caf3ea752d9323e06c",
           "size": 1113088
         },
         {
@@ -1126,9 +1126,9 @@
     }
   ],
   "mcc_kit": {
-    "version": "2026-12-28.0300",
-    "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updates/2026-12-28/SPV3.4_MCC_kit_2026-12-28.0300.zip",
-    "sha256": "84c54eab0f8c948ed665c97e039f684dcf9696ac06b32ccf2cf8b3d1736b9a63",
-    "size": 87011221
+    "version": "2026-12-29.2325",
+    "url": "https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/updates/2026-12-29/SPV3.4_MCC_kit_2026-12-29.2325.zip",
+    "sha256": "166cab9e185684363c174a2e2b5482195cc54e26598188de8ecbfd6c4c5226c0",
+    "size": 87401056
   }
 }
